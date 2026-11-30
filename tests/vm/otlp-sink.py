@@ -17,11 +17,12 @@ class Sink(http.server.BaseHTTPRequestHandler):
         encoding = self.headers.get("Content-Encoding", "none")
         raw = gzip.decompress(body) if encoding == "gzip" else body
         print(
-            "POST %s tenant=%s encoding=%s instance=%s image_tag=%s region=%s cpu=%s target_attrs=%s disk_ids=%s"
+            "POST %s tenant=%s encoding=%s job=%s instance=%s image_tag=%s region=%s cpu=%s target_attrs=%s disk_ids=%s"
             % (
                 self.path,
                 self.headers.get("X-Scope-OrgID"),
                 encoding,
+                yn(b"cde-vm" in raw),
                 yn(b"instance-label-check" in raw),
                 yn(b"image_tag" in raw and b"image-label-check" in raw),
                 yn(b"region-label-check" in raw),

@@ -29,7 +29,7 @@ sudo apt install tmux jq figlet qemu-guest-agent incus-agent ripgrep -y
 # VM metrics (README "VM metrics"): Debian's node_exporter. The drop-in is written first, so the package's
 # own start already uses it.
 sudo install -d -m 0755 /etc/systemd/system/prometheus-node-exporter.service.d
-sudo tee /etc/systemd/system/prometheus-node-exporter.service.d/codespace.conf > /dev/null <<'CODESPACE_NODE_EXPORTER_DROPIN_EOF'
+sudo tee /etc/systemd/system/prometheus-node-exporter.service.d/cde.conf > /dev/null <<'CODESPACE_NODE_EXPORTER_DROPIN_EOF'
 # The container shares the VM's network (--net=host) and the VM may have a tailnet or public address:
 # 127.0.0.1 only. Collectors are opt-in: the defaults add ~1,000 series a VM, most of them one per Docker
 # veth, and expose MAC addresses and DMI serials. Only local disk filesystems: a network share's device is
@@ -109,7 +109,7 @@ echo "$TTYD_SHA256  $ttyd_tmp" | sha256sum -c --quiet
 sudo install -m 0755 "$ttyd_tmp" /usr/local/bin/ttyd
 rm -f "$ttyd_tmp"
 
-### Install otelcol: pushes node_exporter's metrics as OTLP (codespace-metrics). The core distribution is enough;
+### Install otelcol: pushes node_exporter's metrics as OTLP (cde-metrics). The core distribution is enough;
 ### contrib is twice the size. Pinned by hand (AGENTS.md).
 OTELCOL_VERSION=0.166.0
 OTELCOL_SHA256=b2feb1185c156dc9def40d800afe58977bc2c85b2560274147a4f631f3e0deda
@@ -137,7 +137,7 @@ CODESPACE_CDE_TOKEN_FILE=/etc/glueops/cde_token
 CODESPACE_SHELL_TOKEN_FILE=/etc/glueops/shell_token
 CODESPACE_ENV_FILE=/etc/glueops/codespace.env
 CODESPACE_ENDPOINT_FILE=/etc/glueops/tunnel_endpoint
-CODESPACE_METRICS_ENV_FILE=/etc/glueops/metrics.env
+CDE_METRICS_ENV_FILE=/etc/glueops/metrics.env
 
 # The regional sish endpoint, written by cloud-init; empty when the file is missing.
 codespace_tunnel_endpoint() {
@@ -202,8 +202,8 @@ for t in $CODESPACE_ACCESS; do
 done
 
 # VM metrics don't need Docker either, and their settings can arrive late too.
-if codespace-metrics --check && systemctl is-enabled --quiet codespace-metrics.service; then
-    systemctl start --no-block codespace-metrics.service || echo "couldn't start codespace-metrics" >&2
+if cde-metrics --check && systemctl is-enabled --quiet cde-metrics.service; then
+    systemctl start --no-block cde-metrics.service || echo "couldn't start cde-metrics" >&2
 fi
 
 docker info > /dev/null 2>&1 || { echo "docker is not reachable; retrying on the next run" >&2; exit 1; }
@@ -421,14 +421,14 @@ fi
 exec ttyd -i lo -p "$(codespace_port "$1")" -W -O -d 3 -P 2 -t "titleFixed=$title" -c "vscode:$token" "${cmd[@]}" > /dev/null 2>&1
 CODESPACE_TTYD_EOF
 
-sudo tee /usr/local/bin/codespace-metrics > /dev/null <<'CODESPACE_METRICS_EOF'
+sudo tee /usr/local/bin/cde-metrics > /dev/null <<'CODESPACE_METRICS_EOF'
 #!/usr/bin/env bash
-# codespace-metrics: push the VM's node_exporter metrics (127.0.0.1:9100) to the OTLP endpoint in
-# /etc/glueops/metrics.env, as this VM's hostname. Run by codespace-metrics.service; --check says whether
+# cde-metrics: push the VM's node_exporter metrics (127.0.0.1:9100) to the OTLP endpoint in
+# /etc/glueops/metrics.env, as this VM's hostname. Run by cde-metrics.service; --check says whether
 # the file has both settings:
-#   CODESPACE_METRICS_URL=https://<host>/v1/metrics
-#   CODESPACE_METRICS_TENANT=<the X-Scope-OrgID the endpoint accepts>
-# CODESPACE_METRICS_IMAGE=<the VM image's tag> and CODESPACE_METRICS_REGION=<region> are optional and become the
+#   CDE_METRICS_URL=https://<host>/v1/metrics
+#   CDE_METRICS_TENANT=<the X-Scope-OrgID the endpoint accepts>
+# CDE_METRICS_IMAGE=<the VM image's tag> and CDE_METRICS_REGION=<region> are optional and become the
 # image_tag and region labels.
 set -euo pipefail
 export LC_ALL=C
@@ -437,11 +437,11 @@ export LC_ALL=C
 
 # One setting, read rather than sourced: the file is data, not a script.
 setting() {
-    [ -r "$CODESPACE_METRICS_ENV_FILE" ] || return 0
-    sed -n "s/^$1=//p" "$CODESPACE_METRICS_ENV_FILE" | head -n1 | tr -d '[:space:]'
+    [ -r "$CDE_METRICS_ENV_FILE" ] || return 0
+    sed -n "s/^$1=//p" "$CDE_METRICS_ENV_FILE" | head -n1 | tr -d '[:space:]'
 }
-url="$(setting CODESPACE_METRICS_URL)"
-tenant="$(setting CODESPACE_METRICS_TENANT)"
+url="$(setting CDE_METRICS_URL)"
+tenant="$(setting CDE_METRICS_TENANT)"
 # otelcol substitutes these into its YAML as text, so only plain values get through.
 valid() {
     [[ "$url" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$ ]] && [[ "$tenant" =~ ^[A-Za-z0-9._-]+$ ]]
@@ -452,7 +452,7 @@ if [ "${1:-}" = --check ]; then
     exit
 fi
 if ! valid; then
-    echo "codespace-metrics: $CODESPACE_METRICS_ENV_FILE needs CODESPACE_METRICS_URL (https://...) and CODESPACE_METRICS_TENANT" >&2
+    echo "cde-metrics: $CDE_METRICS_ENV_FILE needs CDE_METRICS_URL (https://...) and CDE_METRICS_TENANT" >&2
     exit 1
 fi
 # A label has to start with a letter: otelcol reads its YAML's 1.10 as 1.1, 2026-11-30 as a timestamp, - as a list
@@ -465,29 +465,29 @@ label() {
     value="$(setting "$1")"
     if plain "$value"; then echo "$value"; else echo unknown; fi
 }
-image="$(label CODESPACE_METRICS_IMAGE)"
-region="$(label CODESPACE_METRICS_REGION)"
-CODESPACE_METRICS_INSTANCE="$(hostname)"
-plain "$CODESPACE_METRICS_INSTANCE" || CODESPACE_METRICS_INSTANCE="vm-$CODESPACE_METRICS_INSTANCE"
-export CODESPACE_METRICS_URL="$url" CODESPACE_METRICS_TENANT="$tenant" CODESPACE_METRICS_IMAGE="$image" CODESPACE_METRICS_REGION="$region" CODESPACE_METRICS_INSTANCE
+image="$(label CDE_METRICS_IMAGE)"
+region="$(label CDE_METRICS_REGION)"
+CDE_METRICS_INSTANCE="$(hostname)"
+plain "$CDE_METRICS_INSTANCE" || CDE_METRICS_INSTANCE="vm-$CDE_METRICS_INSTANCE"
+export CDE_METRICS_URL="$url" CDE_METRICS_TENANT="$tenant" CDE_METRICS_IMAGE="$image" CDE_METRICS_REGION="$region" CDE_METRICS_INSTANCE
 exec /usr/local/bin/otelcol --config /usr/local/lib/codespace/metrics.yaml
 CODESPACE_METRICS_EOF
 
 sudo tee /usr/local/lib/codespace/metrics.yaml > /dev/null <<'CODESPACE_METRICS_CONFIG_EOF'
-# otelcol config for codespace-metrics, which sets the environment variables.
+# otelcol config for cde-metrics, which sets the environment variables.
 receivers:
   prometheus:
     config:
       scrape_configs:
-        - job_name: codespace-vm
+        - job_name: cde-vm
           scrape_interval: 60s
           static_configs:
             - targets: ["127.0.0.1:9100"]
               # Every VM scrapes the same address: without this they would all be one instance.
               labels:
-                instance: ${env:CODESPACE_METRICS_INSTANCE}
-                image_tag: ${env:CODESPACE_METRICS_IMAGE}
-                region: ${env:CODESPACE_METRICS_REGION}
+                instance: ${env:CDE_METRICS_INSTANCE}
+                image_tag: ${env:CDE_METRICS_IMAGE}
+                region: ${env:CDE_METRICS_REGION}
           metric_relabel_configs:
             # udev's disk serial, WWN and model, filesystem and LVM UUIDs; and timings nobody reads.
             - source_labels: [__name__]
@@ -503,9 +503,9 @@ processors:
       - delete_key(resource.attributes, "url.scheme")
 exporters:
   otlp_http:
-    metrics_endpoint: ${env:CODESPACE_METRICS_URL}
+    metrics_endpoint: ${env:CDE_METRICS_URL}
     headers:
-      X-Scope-OrgID: ${env:CODESPACE_METRICS_TENANT}
+      X-Scope-OrgID: ${env:CDE_METRICS_TENANT}
     timeout: 10s
     # A refusal (400, 403, 413) is dropped at once and logged. A gateway error or no answer is retried, slowly
     # so a fleet doesn't hammer an endpoint that is coming back, for five minutes (the default), then dropped.
@@ -585,9 +585,9 @@ shell_status() { # <id> <label>
 
 # VM metrics: information only, like the shells. Local state only: status runs up to once a second.
 metrics_status() {
-    local unit=codespace-metrics
-    if ! codespace-metrics --check; then
-        row "vm metrics" "off: $CODESPACE_METRICS_ENV_FILE is missing or incomplete"
+    local unit=cde-metrics
+    if ! cde-metrics --check; then
+        row "vm metrics" "off: $CDE_METRICS_ENV_FILE is missing or incomplete"
     elif ! systemctl is-enabled --quiet "$unit.service"; then
         row "vm metrics" "off: disabled (sudo systemctl enable --now $unit)"
     elif ! systemctl is-active --quiet "$unit.service"; then
@@ -817,7 +817,7 @@ main() {
 main "$@"
 CODESPACE_DEV_EOF
 
-sudo chmod 0755 /usr/local/bin/codespace-ensure /usr/local/bin/codespace-tunnel /usr/local/bin/codespace-ttyd /usr/local/bin/codespace-metrics /usr/local/bin/dev
+sudo chmod 0755 /usr/local/bin/codespace-ensure /usr/local/bin/codespace-tunnel /usr/local/bin/codespace-ttyd /usr/local/bin/cde-metrics /usr/local/bin/dev
 
 sudo tee /etc/systemd/system/codespace-ensure.service > /dev/null <<'CODESPACE_ENSURE_UNIT_EOF'
 [Unit]
@@ -901,7 +901,7 @@ RestartSec=5s
 WantedBy=codespace-tunnel@%i.service
 CODESPACE_TTYD_UNIT_EOF
 
-sudo tee /etc/systemd/system/codespace-metrics.service > /dev/null <<'CODESPACE_METRICS_UNIT_EOF'
+sudo tee /etc/systemd/system/cde-metrics.service > /dev/null <<'CODESPACE_METRICS_UNIT_EOF'
 [Unit]
 Description=Push the VM's metrics (node_exporter) to the endpoint in /etc/glueops/metrics.env
 After=network-online.target cloud-final.service prometheus-node-exporter.service
@@ -911,8 +911,8 @@ Wants=network-online.target
 # Nothing here needs a real user: the settings file is world-readable and holds no secret.
 DynamicUser=yes
 # Skipped, not failed, while the settings are missing; codespace-ensure starts it once they arrive.
-ExecCondition=/usr/local/bin/codespace-metrics --check
-ExecStart=/usr/local/bin/codespace-metrics
+ExecCondition=/usr/local/bin/cde-metrics --check
+ExecStart=/usr/local/bin/cde-metrics
 Restart=always
 RestartSec=30s
 # It must never be what tips a busy codespace over.
@@ -932,7 +932,7 @@ printf '[Service]\nRuntimeDirectoryPreserve=yes\n' | sudo tee /etc/systemd/syste
 sudo systemctl daemon-reload
 # Enabled, not started: at image build there is no token or tag yet; the first boot starts them.
 sudo systemctl enable codespace-ensure.service codespace-ensure.timer codespace-tunnel@editor.service codespace-tunnel@shell.service \
-    codespace-tunnel@vm.service codespace-ttyd@shell.service codespace-ttyd@vm.service codespace-metrics.service
+    codespace-tunnel@vm.service codespace-ttyd@shell.service codespace-ttyd@vm.service cde-metrics.service
 
 # Fetch latest release if GLUEOPS_CODESPACES_CONTAINER_TAG is not set
 if [ -z "$GLUEOPS_CODESPACES_CONTAINER_TAG" ]; then

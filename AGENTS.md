@@ -11,10 +11,10 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   `~/.tofurc` (README "OpenTofu mirror").
 - `developer-setup.sh`: VM setup, run at golden-image build (Packer) and by the break-glass `curl setup.glueops.dev |
   bash`. It embeds the VM's scripts and systemd units as heredocs, so it must stay a single self-contained file:
-  `codespace-ensure`, `codespace-tunnel`, `codespace-ttyd`, `codespace-metrics`, `dev`,
+  `codespace-ensure`, `codespace-tunnel`, `codespace-ttyd`, `cde-metrics`, `dev`,
   `/usr/local/lib/codespace/common.sh`, and the `codespace-ensure.{service,timer}`, `codespace-tunnel@.service`
   (instances `editor`, `shell`, `vm`), `codespace-ttyd@.service` (instances `shell`, `vm`) and
-  `codespace-metrics.service` units, plus otelcol's `metrics.yaml` and the drop-in for Debian's
+  `cde-metrics.service` units, plus otelcol's `metrics.yaml` and the drop-in for Debian's
   `prometheus-node-exporter`. README "The codespace VM" explains them, and its "Browser shells" section has the
   files the Slack bot writes.
 - `qemu.pkr.hcl`, `os-setup-start.sh`, `os-setup-finish.sh`: the Packer VM image.
@@ -53,7 +53,8 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   label: "Editor", "Codespace shell", "VM shell". In those names and labels, "codespace" means the container, "VM"
   the host, and "terminal" only VS Code's own; a bare "tunnel" is a sish tunnel, the editor's other mode is "VS Code
   tunnel". Something new gets an id
-  and a label and follows the same names.
+  and a label and follows the same names. VM metrics are named `cde` on purpose (`cde-metrics`, `CDE_METRICS_*`,
+  job `cde-vm`, drop-in `cde.conf`); only their heredoc delimiters keep the `CODESPACE_..._EOF` form.
 - `packer-qemu.yml` is triggered by `workflow_run`, so it always runs the default branch's copy: a tag builds its own
   `qemu.pkr.hcl` with `main`'s workflow (runner, env, `PKR_VAR_*`). A pre-release can't test edits to that workflow,
   and `qemu.pkr.hcl`'s defaults must work under `main`'s.

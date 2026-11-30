@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs the VM-side checks for developer-setup.sh: the scripts and systemd units it embeds as heredocs
-# (codespace-ensure, codespace-tunnel, codespace-ttyd, codespace-metrics, dev, and their units). Needs docker:
+# (codespace-ensure, codespace-tunnel, codespace-ttyd, cde-metrics, dev, and their units). Needs docker:
 # everything runs inside a throwaway debian:13 container, the OS the VMs run, so the real systemd, cloud-init and
 # sudo are used.
 #   1. each embedded file is present and non-empty; bash -n and shellcheck on the scripts
@@ -31,15 +31,15 @@ files=(
     CODESPACE_ENSURE_EOF:/usr/local/bin/codespace-ensure
     CODESPACE_TUNNEL_EOF:/usr/local/bin/codespace-tunnel
     CODESPACE_TTYD_EOF:/usr/local/bin/codespace-ttyd
-    CODESPACE_METRICS_EOF:/usr/local/bin/codespace-metrics
+    CODESPACE_METRICS_EOF:/usr/local/bin/cde-metrics
     CODESPACE_METRICS_CONFIG_EOF:/usr/local/lib/codespace/metrics.yaml
     CODESPACE_DEV_EOF:/usr/local/bin/dev
     CODESPACE_ENSURE_UNIT_EOF:/etc/systemd/system/codespace-ensure.service
     CODESPACE_ENSURE_TIMER_EOF:/etc/systemd/system/codespace-ensure.timer
     CODESPACE_TUNNEL_UNIT_EOF:/etc/systemd/system/codespace-tunnel@.service
     CODESPACE_TTYD_UNIT_EOF:/etc/systemd/system/codespace-ttyd@.service
-    CODESPACE_METRICS_UNIT_EOF:/etc/systemd/system/codespace-metrics.service
-    CODESPACE_NODE_EXPORTER_DROPIN_EOF:/etc/systemd/system/prometheus-node-exporter.service.d/codespace.conf
+    CODESPACE_METRICS_UNIT_EOF:/etc/systemd/system/cde-metrics.service
+    CODESPACE_NODE_EXPORTER_DROPIN_EOF:/etc/systemd/system/prometheus-node-exporter.service.d/cde.conf
 )
 echo "== extract embedded files"
 mkdir -p /usr/local/lib/codespace /etc/systemd/system/prometheus-node-exporter.service.d
@@ -49,10 +49,10 @@ for f in "${files[@]}"; do
     [ -s "$path" ] || { echo "  FAIL: $delim heredoc missing or empty in developer-setup.sh" >&2; exit 1; }
     echo "  $delim -> $path ($(wc -l < "$path") lines)"
 done
-chmod 755 /usr/local/bin/codespace-ensure /usr/local/bin/codespace-tunnel /usr/local/bin/codespace-ttyd /usr/local/bin/codespace-metrics /usr/local/bin/dev
+chmod 755 /usr/local/bin/codespace-ensure /usr/local/bin/codespace-tunnel /usr/local/bin/codespace-ttyd /usr/local/bin/cde-metrics /usr/local/bin/dev
 
 scripts=(/usr/local/lib/codespace/common.sh /usr/local/bin/codespace-ensure /usr/local/bin/codespace-tunnel /usr/local/bin/codespace-ttyd
-    /usr/local/bin/codespace-metrics /usr/local/bin/dev)
+    /usr/local/bin/cde-metrics /usr/local/bin/dev)
 echo "== bash -n"
 for f in developer-setup.sh "${scripts[@]}" tests/vm/cases.sh tests/vm/stubs/* hack/test-codespace-vm.sh hack/vm-recovery-test.sh; do bash -n "$f"; done
 echo "== shellcheck $(shellcheck --version | awk '/^version:/{print $2}')"
@@ -94,7 +94,7 @@ if grep -qF -- "--entrypoint true $vols" developer-setup.sh && grep -qF -- "$vol
 else echo "  FAIL: the build-time volume fill and codespace-ensure use different volumes" >&2; exit 1; fi
 
 echo "== units enabled at setup"
-for u in codespace-tunnel@editor codespace-tunnel@shell codespace-tunnel@vm codespace-ensure codespace-metrics; do
+for u in codespace-tunnel@editor codespace-tunnel@shell codespace-tunnel@vm codespace-ensure cde-metrics; do
     [ -e "/etc/systemd/system/cloud-init.target.wants/$u.service" ] || { echo "  FAIL: $u isn't wanted by cloud-init.target" >&2; exit 1; }
 done
 [ -e /etc/systemd/system/timers.target.wants/codespace-ensure.timer ] || { echo "  FAIL: codespace-ensure.timer isn't enabled" >&2; exit 1; }
@@ -109,7 +109,7 @@ if [ "${#wants[@]}" = 2 ] && [ -e /etc/systemd/system/codespace-tunnel@shell.ser
 # would otherwise first show at an image build or on a VM.
 echo "== VM metrics: node_exporter with the drop-in's flags"
 # The drop-in's ExecStart as systemd reads it: continuation lines joined, $$ a literal $, quotes as in a shell.
-exec_start="$(sed -n '/^ExecStart=\/usr/,/[^\\]$/p' /etc/systemd/system/prometheus-node-exporter.service.d/codespace.conf | sed 's/^ExecStart=//; s/\\$//; s/\$\$/\\$/g' | tr '\n' ' ')"
+exec_start="$(sed -n '/^ExecStart=\/usr/,/[^\\]$/p' /etc/systemd/system/prometheus-node-exporter.service.d/cde.conf | sed 's/^ExecStart=//; s/\\$//; s/\$\$/\\$/g' | tr '\n' ' ')"
 ne_cmd=()
 eval "ne_cmd=($exec_start)"
 "${ne_cmd[@]}" > /tmp/node-exporter.log 2>&1 &
@@ -141,14 +141,14 @@ sink_pid=$!
 # The shipped config, with a short interval so the test doesn't wait a minute for the first scrape.
 sed 's/scrape_interval: 60s/scrape_interval: 2s/' /usr/local/lib/codespace/metrics.yaml > /tmp/metrics-test.yaml
 # Not this container's hostname: node_uname_info carries that anyway, so it would prove nothing.
-export CODESPACE_METRICS_URL=http://127.0.0.1:14318/v1/metrics CODESPACE_METRICS_TENANT=test-tenant CODESPACE_METRICS_INSTANCE=instance-label-check CODESPACE_METRICS_IMAGE=image-label-check CODESPACE_METRICS_REGION=region-label-check
+export CDE_METRICS_URL=http://127.0.0.1:14318/v1/metrics CDE_METRICS_TENANT=test-tenant CDE_METRICS_INSTANCE=instance-label-check CDE_METRICS_IMAGE=image-label-check CDE_METRICS_REGION=region-label-check
 /tmp/otelcol validate --config /usr/local/lib/codespace/metrics.yaml < /dev/null || { echo "  FAIL: otelcol rejects metrics.yaml" >&2; exit 1; }
 echo "  ok   otelcol accepts metrics.yaml"
 timeout 20 /tmp/otelcol --config /tmp/metrics-test.yaml < /dev/null > /tmp/otelcol.log 2>&1 || true
 kill "$sink_pid" "$ne_pid" 2> /dev/null || true
-unset CODESPACE_METRICS_URL CODESPACE_METRICS_TENANT CODESPACE_METRICS_INSTANCE CODESPACE_METRICS_IMAGE CODESPACE_METRICS_REGION
+unset CDE_METRICS_URL CDE_METRICS_TENANT CDE_METRICS_INSTANCE CDE_METRICS_IMAGE CDE_METRICS_REGION
 push="$(head -n1 /tmp/sink.log)"
-for want in "POST /v1/metrics" "tenant=test-tenant" "encoding=gzip" "instance=yes" "image_tag=yes" "region=yes" "cpu=yes" "target_attrs=no" "disk_ids=no"; do
+for want in "POST /v1/metrics" "tenant=test-tenant" "encoding=gzip" "job=yes" "instance=yes" "image_tag=yes" "region=yes" "cpu=yes" "target_attrs=no" "disk_ids=no"; do
     grep -qF -- "$want" <<< "$push" || { echo "  FAIL: push isn't $want: ${push:-nothing arrived}" >&2; sed 's/^/    /' /tmp/otelcol.log; exit 1; }
 done
 echo "  ok   $push"

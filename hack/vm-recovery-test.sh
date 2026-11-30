@@ -144,9 +144,9 @@ shells_up "after the reboot"
 metrics_ok() { # <label> <command run on the VM>
     if on "$2" 2> /dev/null; then echo "  ok   $1"; else echo "  FAIL $1"; fails=$((fails + 1)); fi
 }
-if on 'codespace-metrics --check'; then
+if on 'cde-metrics --check'; then
     metrics_ok "node_exporter is running" 'systemctl is-active --quiet prometheus-node-exporter'
-    metrics_ok "codespace-metrics is running" 'systemctl is-active --quiet codespace-metrics'
+    metrics_ok "cde-metrics is running" 'systemctl is-active --quiet cde-metrics'
     metrics_ok "node_exporter answers on 127.0.0.1:9100" 'curl -fs -o /dev/null http://127.0.0.1:9100/metrics'
     metrics_ok "port 9100 is on 127.0.0.1 only" "! ss -ltn | grep ':9100 ' | grep -qv '127.0.0.1:9100'"
 else
