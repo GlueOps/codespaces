@@ -5,8 +5,8 @@
 #   hack/test-captain-utils.sh   (captain_utils; CRDS_TEST_KIND=1 adds the kind cluster test)
 #   hack/test-gluekube-ssh.sh    (gluekube_ssh; GLUEKUBE_TEST_DOCKER=1 adds the container test)
 #   hack/test-app-chart-preflight.sh (app-chart-preflight)
-#   hack/test-codespace-vm.sh    (developer-setup.sh's VM scripts and units; needs docker, so here it
-#                                 only runs with CODESPACE_VM_TEST_DOCKER=1)
+#   hack/test-codespace-vm.sh    (developer-setup.sh's VM scripts and units; needs docker and the
+#                                 network, so here it only runs with CODESPACE_VM_TEST_DOCKER=1)
 set -e -u -o pipefail
 cd "$(dirname "$0")"
 bash -n test.sh

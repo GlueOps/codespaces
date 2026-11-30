@@ -11,17 +11,20 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   `~/.tofurc` (README "OpenTofu mirror").
 - `developer-setup.sh`: VM setup, run at golden-image build (Packer) and by the break-glass `curl setup.glueops.dev |
   bash`. It embeds the VM's scripts and systemd units as heredocs, so it must stay a single self-contained file:
-  `codespace-ensure`, `codespace-tunnel`, `codespace-ttyd`, `dev`, `/usr/local/lib/codespace/common.sh`, and the
-  `codespace-ensure.{service,timer}`, `codespace-tunnel@.service` (instances `editor`, `shell`, `vm`) and
-  `codespace-ttyd@.service` (instances `shell`, `vm`) units. README "The codespace VM" explains them, and its "Browser
-  shells" section has the files the Slack bot writes.
+  `codespace-ensure`, `codespace-tunnel`, `codespace-ttyd`, `codespace-metrics`, `dev`,
+  `/usr/local/lib/codespace/common.sh`, and the `codespace-ensure.{service,timer}`, `codespace-tunnel@.service`
+  (instances `editor`, `shell`, `vm`), `codespace-ttyd@.service` (instances `shell`, `vm`) and
+  `codespace-metrics.service` units, plus otelcol's `metrics.yaml` and the drop-in for Debian's
+  `prometheus-node-exporter`. README "The codespace VM" explains them, and its "Browser shells" section has the
+  files the Slack bot writes.
 - `qemu.pkr.hcl`, `os-setup-start.sh`, `os-setup-finish.sh`: the Packer VM image.
 - `hack/`: test runners (`hack/test.sh` runs them all) and `hack/vm-recovery-test.sh` (manual, against a real VM).
 - `tests/vm/`: behaviour tests and stubs for the VM scripts. App tests live under `.devcontainer/tests/<app>/`.
 
 ## Build and test (in Docker)
 
-- `hack/test-codespace-vm.sh`: the VM scripts and units, inside a pinned debian:13 container (needs docker).
+- `hack/test-codespace-vm.sh`: the VM scripts and units, inside a pinned debian:13 container (needs docker, and the
+  network: it downloads the pinned `otelcol` and runs it and the packaged node_exporter for real).
 - `hack/test-captain-utils.sh`, `hack/test-gluekube-ssh.sh`: the image's tools.
 - `hack/test-app-chart-preflight.sh`: `app-chart-preflight` against stubbed `kubectl` and `argocd`, no cluster. Runs
   on the host and needs bash, jq, yq (mikefarah v4), python3 (the stub Argo CD server), curl, diff and timeout.
@@ -54,6 +57,11 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
 - `packer-qemu.yml` is triggered by `workflow_run`, so it always runs the default branch's copy: a tag builds its own
   `qemu.pkr.hcl` with `main`'s workflow (runner, env, `PKR_VAR_*`). A pre-release can't test edits to that workflow,
   and `qemu.pkr.hcl`'s defaults must work under `main`'s.
+- This repo is public. The metrics endpoint's URL and tenant are never written here, in tests or in the image: they
+  reach a VM only through `/etc/glueops/metrics.env`. Examples use placeholders.
+- `otelcol` is pinned by hand like ttyd (`OTELCOL_VERSION` and `OTELCOL_SHA256` in `developer-setup.sh`; the sha256
+  is the release's `otelcol_<version>_linux_amd64.tar.gz.sha256`). After a bump run `hack/test-codespace-vm.sh`:
+  it checks the pin and that the new version still accepts `metrics.yaml`.
 - Conventional Commits, release-please friendly.
 
 ## Decisions
@@ -100,6 +108,11 @@ Settled; reviewers shouldn't re-raise these.
 - The editor and each shell have their own sish tunnel (one template, one script), so a refused name on one doesn't
   drop the others. `systemctl disable --now codespace-tunnel@<id>` is the off switch.
 - A shell fault is information only in `dev status`; it doesn't make the codespace unhealthy.
+- VM metrics (README "VM metrics") run on the VM, not in the container: they have to outlive it. They are on
+  whenever the Slack bot wrote `/etc/glueops/metrics.env`, with no per-user opt-in. No owner label: the hostname is
+  the identity, and the VM image's tag and region (`image_tag`, `region`, from the bot) are the only other labels. Nothing is kept on disk for an endpoint that is away.
+- node_exporter's collectors are opt-in (the drop-in lists them) and it listens on 127.0.0.1 only. Its version is
+  Debian's, not pinned. No textfile collector.
 - Accepted edge cases, not fixed:
   - A tmux server started in the VM shell outlives ttyd (`KillMode=process`), so systemd may report left-over processes
     in the unit.

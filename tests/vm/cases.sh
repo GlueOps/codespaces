@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Behaviour tests for the VM-side scripts embedded in developer-setup.sh (codespace-ensure,
-# codespace-tunnel, codespace-ttyd, dev). Run by hack/test-codespace-vm.sh inside a throwaway debian:13 container,
+# codespace-tunnel, codespace-ttyd, codespace-metrics, dev). Run by hack/test-codespace-vm.sh inside a throwaway debian:13 container,
 # as root, after the scripts are installed at their real paths and tests/vm/stubs is on PATH ahead
 # of the real tools. The stubs log every call to $STATE/calls; each case asserts on that log.
 set -u -o pipefail
@@ -19,13 +19,19 @@ reset_state() {
     : > "$STATE/calls"
     chmod 666 "$STATE/calls"
     mkdir -p /etc/glueops
-    rm -f /etc/glueops/cde_token /etc/glueops/shell_token
+    rm -f /etc/glueops/cde_token /etc/glueops/shell_token /etc/glueops/metrics.env
     echo regional.example.com > /etc/glueops/tunnel_endpoint
     echo v1 > /etc/glueops/codespace-tag
     : > /etc/glueops/codespace.env
 }
 token() { echo "$TOKEN" > /etc/glueops/cde_token; chmod 644 /etc/glueops/cde_token; }
 shell_token() { echo "$SHELL_TOKEN" > /etc/glueops/shell_token; chmod 644 /etc/glueops/shell_token; }
+# The Slack bot's settings for VM metrics; an argument replaces the file's content.
+metrics_env() {
+    printf '%s\n' "${1:-CODESPACE_METRICS_URL=https://ingest.example.com/v1/metrics
+CODESPACE_METRICS_TENANT=test-tenant}" > /etc/glueops/metrics.env
+    chmod 644 /etc/glueops/metrics.env
+}
 state() { echo "$2" > "$STATE/$1"; chmod 666 "$STATE/$1"; }
 # Runs a command, keeping its output in $out and its exit status in $rc.
 run() { "$@" > /tmp/vm-out 2>&1; rc=$?; out="$(cat /tmp/vm-out)"; all_output+="$out"$'\n'; }
@@ -86,6 +92,19 @@ reset_state; shell_token; state disabled_codespace-tunnel@vm 1
 run codespace-ensure
 expect_no_call "disabled VM shell tunnel: stays off" "systemctl start --no-block codespace-tunnel@vm.service"
 expect_call "  the other shell still starts" "systemctl start --no-block codespace-tunnel@shell.service"
+
+reset_state; metrics_env
+run codespace-ensure
+expect_call "metrics settings: starts codespace-metrics" "systemctl start --no-block codespace-metrics.service"
+reset_state
+run codespace-ensure
+expect_no_call "no metrics settings: codespace-metrics not started" "start --no-block codespace-metrics.service"
+reset_state; metrics_env; state disabled_codespace-metrics 1
+run codespace-ensure
+expect_no_call "disabled codespace-metrics: stays off" "start --no-block codespace-metrics.service"
+reset_state; metrics_env; state docker_down 1
+run codespace-ensure
+expect_call "docker down: codespace-metrics still starts" "systemctl start --no-block codespace-metrics.service"
 
 reset_state; token; state container running
 run codespace-ensure
@@ -150,6 +169,55 @@ u=/etc/systemd/system/codespace-tunnel@.service
 for line in "ExecCondition=/usr/local/bin/codespace-tunnel --check %i" "ExecStart=/usr/local/bin/codespace-tunnel %i" Restart=always RestartMode=direct WantedBy=cloud-init.target; do
     if grep -qxF "$line" $u; then pass "  template has $line"; else fail "  template has $line"; fi
 done
+
+echo "== codespace-metrics"
+# As nobody: the unit runs it as a DynamicUser, which can read only what everyone can.
+mcheck() { su nobody -s /bin/bash -c "codespace-metrics --check" > /dev/null 2>&1; }
+reset_state
+if mcheck; then fail "no metrics.env: skipped"; else pass "no metrics.env: skipped"; fi
+metrics_env "CODESPACE_METRICS_URL=https://ingest.example.com/v1/metrics"
+if mcheck; then fail "URL without a tenant: skipped"; else pass "URL without a tenant: skipped"; fi
+metrics_env
+if mcheck; then pass "URL and tenant: runs"; else fail "URL and tenant: runs"; fi
+for bad in "http://ingest.example.com/v1/metrics|test-tenant" "https://user:pw@ingest.example.com/v1/metrics|test-tenant" \
+    "https://ingest.example.com/v1/metrics?a=b|test-tenant" "https://ingest.example.com/v1/metrics|a: {b: c}" "https://ingest.example.com/v1/metrics|"; do
+    metrics_env "CODESPACE_METRICS_URL=${bad%%|*}
+CODESPACE_METRICS_TENANT=${bad#*|}"
+    if mcheck; then fail "  refused: $bad"; else pass "  refused: $bad"; fi
+done
+reset_state; metrics_env
+run su nobody -s /bin/bash -c codespace-metrics
+expect_call "runs otelcol with the config, this VM's hostname and the settings" \
+    "otelcol --config /usr/local/lib/codespace/metrics.yaml url=https://ingest.example.com/v1/metrics tenant=test-tenant instance=testvm image=unknown region=unknown [as nobody]"
+reset_state; metrics_env "CODESPACE_METRICS_URL=https://ingest.example.com/v1/metrics
+CODESPACE_METRICS_TENANT=test-tenant
+CODESPACE_METRICS_IMAGE=v1.2.3-rc1
+CODESPACE_METRICS_REGION=example-region-1"
+run su nobody -s /bin/bash -c codespace-metrics
+expect_call "  with the image tag and region when the file has them" "tenant=test-tenant instance=testvm image=v1.2.3-rc1 region=example-region-1 [as nobody]"
+reset_state; metrics_env "CODESPACE_METRICS_URL=https://ingest.example.com/v1/metrics
+CODESPACE_METRICS_TENANT=test-tenant
+CODESPACE_METRICS_IMAGE=1.10
+CODESPACE_METRICS_REGION=a/b"
+run su nobody -s /bin/bash -c codespace-metrics
+expect_call "  and 'unknown' for one that isn't a plain word starting with a letter" "tenant=test-tenant instance=testvm image=unknown region=unknown [as nobody]"
+reset_state; metrics_env "CODESPACE_METRICS_URL=https://ingest.example.com/v1/metrics
+CODESPACE_METRICS_TENANT=test-tenant
+CODESPACE_METRICS_IMAGE=Null"
+mkdir -p /tmp/numeric-host; printf '#!/bin/sh\necho 1.10\n' > /tmp/numeric-host/hostname; chmod 755 /tmp/numeric-host /tmp/numeric-host/hostname
+run su nobody -s /bin/bash -c 'PATH=/tmp/numeric-host:$PATH codespace-metrics'
+expect_call "  or for null, and a hostname that doesn't start with a letter gets a vm- prefix" "tenant=test-tenant instance=vm-1.10 image=unknown region=unknown [as nobody]"
+reset_state; metrics_env "CODESPACE_METRICS_TENANT=test-tenant"
+run codespace-metrics
+expect_rc "incomplete settings, started by hand: fails" 1
+expect_no_call "  and otelcol isn't run" "otelcol"
+if grep -qF "/etc/glueops/metrics.env needs CODESPACE_METRICS_URL" <<< "$out"; then pass "  says what the file needs"; else fail "  says what the file needs ($out)"; fi
+u=/etc/systemd/system/codespace-metrics.service
+for line in "ExecCondition=/usr/local/bin/codespace-metrics --check" ExecStart=/usr/local/bin/codespace-metrics DynamicUser=yes Restart=always \
+    WantedBy=cloud-init.target; do
+    if grep -qxF "$line" $u; then pass "  unit has $line"; else fail "  unit has $line"; fi
+done
+if grep -qxF Restart=always /etc/systemd/system/prometheus-node-exporter.service.d/codespace.conf; then pass "node_exporter always restarts"; else fail "node_exporter always restarts"; fi
 
 echo "== codespace-ttyd"
 reset_state; shell_token
@@ -342,6 +410,25 @@ HOME=$th timeout 60 bash .devcontainer/tools/cde-trust-serve-web.sh > /dev/null 
 if shimmed ddd444 && ! shimmed ccc333.staging-0f0f; then pass "only a staging download: waits for the finished server and shims it"; else fail "only a staging download: waits for the finished server and shims it"; fi
 if grep -q -- "serve-web --commit-id ddd444 " /tmp/trust-code-args; then pass "  downloads the server for the installed CLI's commit"; else fail "  downloads the server for the installed CLI's commit ($(cat /tmp/trust-code-args))"; fi
 rm -rf "$th" /usr/local/bin/code /usr/share/code /tmp/trust-code-args
+
+echo "== dev status: VM metrics (information only)"
+reset_state; token; state container running; state cmd '["bash","-lc","exec code-tunnel serve-web"]'; state active_codespace-tunnel@editor 1
+run dev status
+if row "vm metrics" "off: /etc/glueops/metrics.env is missing or incomplete"; then pass "no settings: off, and says which file"; else fail "no settings: off, and says which file ($out)"; fi
+expect_rc "  still healthy" 0
+metrics_env
+run dev status
+if row "vm metrics" "activating  restarts=0  \(sudo journalctl -u codespace-metrics -n 20\)"; then pass "not running: names its unit"; else fail "not running: names its unit ($out)"; fi
+expect_rc "  still healthy" 0
+state disabled_codespace-metrics 1
+run dev status
+if row "vm metrics" "off: disabled \(sudo systemctl enable --now codespace-metrics\)"; then pass "turned off: says so, not a fault"; else fail "turned off: says so, not a fault ($out)"; fi
+rm "$STATE/disabled_codespace-metrics"; state active_codespace-metrics 1
+run dev status
+if row "vm metrics" "running  CPU, memory, disk and network of this VM, as testvm"; then pass "running: says what is sent and under which name"; else fail "running: says what is sent and under which name ($out)"; fi
+reset_state; metrics_env; state active_codespace-metrics 1
+run dev status
+if row "vm metrics" "running"; then pass "no container: still shown"; else fail "no container: still shown ($out)"; fi
 
 echo "== no output contains the token"
 # ttyd only ever prints the credential base64-encoded.
