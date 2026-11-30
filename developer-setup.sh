@@ -33,7 +33,8 @@ sudo tee /etc/systemd/system/prometheus-node-exporter.service.d/cde.conf > /dev/
 # The container shares the VM's network (--net=host) and the VM may have a tailnet or public address:
 # 127.0.0.1 only. Collectors are opt-in: the defaults add ~1,000 series a VM, most of them one per Docker
 # veth, and expose MAC addresses and DMI serials. Only local disk filesystems: a network share's device is
-# its remote address. A literal $ is written $$ here (systemd expands $VAR).
+# its remote address. netstat.fields replaces the default, so it is repeated (up to Udp6?_) before the extras.
+# A literal $ is written $$ here (systemd expands $VAR).
 [Service]
 ExecStart=
 ExecStart=/usr/bin/prometheus-node-exporter \
@@ -41,7 +42,9 @@ ExecStart=/usr/bin/prometheus-node-exporter \
     --collector.disable-defaults \
     --collector.cpu --no-collector.cpu.guest --collector.loadavg --collector.meminfo --collector.pressure \
     --collector.filesystem --collector.diskstats --collector.netdev --collector.stat --collector.filefd \
-    --collector.uname --collector.os --collector.time \
+    --collector.uname --collector.os --collector.time --collector.timex \
+    --collector.netstat --collector.sockstat --collector.conntrack \
+    "--collector.netstat.fields=^(.*_(InErrors|InErrs)|Ip_Forwarding|Ip(6|Ext)_(InOctets|OutOctets)|Icmp6?_(InMsgs|OutMsgs)|TcpExt_(Listen.*|Syncookies.*|TCPSynRetrans|TCPTimeouts|TCPOFOQueue|TCPRcvQDrop)|Tcp_(ActiveOpens|InSegs|OutSegs|OutRsts|PassiveOpens|RetransSegs|CurrEstab)|Udp6?_(InDatagrams|OutDatagrams|NoPorts|RcvbufErrors|SndbufErrors)|Tcp_(EstabResets|AttemptFails)|TcpExt_(TCPAbortOn(Timeout|Data|Memory)|TCPMemoryPressures|PruneCalled|TCPBacklogDrop|TCPReqQFullDrop)|Ip_(InDiscards|OutNoRoutes))$$" \
     --collector.vmstat "--collector.vmstat.fields=^(oom_kill|pgmajfault|pswp(in|out))$$" \
     "--collector.filesystem.fs-types-include=^(ext[234]|xfs|btrfs|vfat)$$" \
     "--collector.netdev.device-exclude=^(lo|veth.*|br-.*|docker.*|cni.*|flannel.*)$$"

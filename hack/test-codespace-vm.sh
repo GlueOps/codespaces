@@ -117,10 +117,12 @@ ne_pid=$!
 for _ in $(seq 1 20); do curl -fs -o /tmp/node-metrics http://127.0.0.1:9100/metrics && break; sleep 0.5; done
 [ -s /tmp/node-metrics ] || { echo "  FAIL: node_exporter didn't answer on 127.0.0.1:9100:"; sed 's/^/    /' /tmp/node-exporter.log; exit 1; }
 echo "  ok   answers on 127.0.0.1:9100 with $(grep -vc '^#' /tmp/node-metrics) series"
-for m in node_cpu_seconds_total node_memory_MemAvailable_bytes node_filesystem_avail_bytes node_vmstat_oom_kill node_pressure_memory_waiting_seconds_total; do
+for m in node_cpu_seconds_total node_memory_MemAvailable_bytes node_filesystem_avail_bytes node_vmstat_oom_kill node_pressure_memory_waiting_seconds_total \
+    node_netstat_Tcp_RetransSegs node_netstat_Tcp_EstabResets node_netstat_TcpExt_TCPMemoryPressures node_sockstat_TCP_inuse \
+    node_timex_sync_status 'node_scrape_collector_success{collector="conntrack"}'; do
     grep -q "^$m" /tmp/node-metrics || { echo "  FAIL: no $m" >&2; exit 1; }
 done
-echo "  ok   cpu, memory, filesystem, OOM kills and pressure are there"
+echo "  ok   cpu, memory, filesystem, OOM kills, pressure, TCP, sockets and clock sync are there"
 if grep -qE '^node_(network_(address|info)|dmi|netclass)' /tmp/node-metrics; then echo "  FAIL: MAC addresses or DMI serials exposed" >&2; exit 1; fi
 # The tmpfs at /srv/not-a-disk (docker run above) and the loopback interface give the filters something to leave out.
 if grep -E '^node_filesystem_.*fstype=' /tmp/node-metrics | grep -qvE 'fstype="(ext[234]|xfs|btrfs|vfat)"' || grep -qE '^node_network_.*device="lo"' /tmp/node-metrics; then

@@ -16,7 +16,7 @@ class Sink(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         encoding = self.headers.get("Content-Encoding", "none")
         raw = gzip.decompress(body) if encoding == "gzip" else body
-        # \x06 is protobuf's length byte: it matches a 6-byte string whole, so "region" isn't found in its value.
+        # \x06 is protobuf's length prefix, so only a whole 6-byte string matches: the key "region", not its value.
         print(
             "POST %s tenant=%s encoding=%s job=%s instance=%s image_tag=%s region=%s cpu=%s target_attrs=%s disk_ids=%s"
             % (

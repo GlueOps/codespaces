@@ -96,11 +96,13 @@ name, e.g. because something else holds it.
 
 ### VM metrics
 
-The VM sends its own CPU, memory, disk, filesystem, network, pressure and OOM-kill numbers to a metrics endpoint once
-a minute, as job `cde-vm`, under its hostname (with `vm-` in front if it doesn't start with a letter) and with its
-region and the tag of the image it was created from. With them go the kernel and OS version and the names of its local
-disks, their mount points and its network interfaces. It sends nothing from inside the container: no process names,
-command lines, container names or file contents.
+Once a minute the VM sends its own numbers to a metrics endpoint: CPU, memory, disk, filesystem, network, pressure and
+OOM kills, TCP, socket and connection-tracking counters, and clock sync. They go as job `cde-vm`, under its hostname
+(with `vm-` in front if it doesn't start with a letter) and with its region and the tag of the image it was created
+from. With them go the kernel and OS version and the names of its local disks, their mount points and its network
+interfaces. It sends nothing from inside the container: no process names, command lines, container names or file
+contents. Connection tracking is the VM's own table (Docker's NAT and the codespace), not the ones inside k3d nodes.
+For clock drift watch `node_timex_maxerror_seconds`: `node_timex_sync_status` changes hours late.
 
 - **`prometheus-node-exporter`** (Debian's package) collects them on `127.0.0.1:9100`. A drop-in
   (`prometheus-node-exporter.service.d/cde.conf`) picks the collectors, and leaves out Docker's interfaces

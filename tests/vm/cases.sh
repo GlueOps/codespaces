@@ -206,7 +206,7 @@ CODESPACE_METRICS_TENANT=test-tenant
 CODESPACE_METRICS_IMAGE=Null"
 mkdir -p /tmp/numeric-host; printf '#!/bin/sh\necho 1.1:0\n' > /tmp/numeric-host/hostname; chmod 755 /tmp/numeric-host /tmp/numeric-host/hostname
 run su nobody -s /bin/bash -c 'PATH=/tmp/numeric-host:$PATH cde-metrics'
-expect_call "  or for null, and a hostname loses its odd characters and gets a vm- prefix if it doesn't start with a letter" "tenant=test-tenant instance=vm-1.10 image=unknown region=unknown [as nobody]"
+expect_call "  or for null, and an odd hostname (1.1:0) is cleaned and gets a vm- prefix" "tenant=test-tenant instance=vm-1.10 image=unknown region=unknown [as nobody]"
 reset_state; metrics_env "CODESPACE_METRICS_TENANT=test-tenant"
 run cde-metrics
 expect_rc "incomplete settings, started by hand: fails" 1
