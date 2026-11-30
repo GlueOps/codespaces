@@ -52,9 +52,9 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   the common.sh helpers (`codespace_bind`, `codespace_url`, `codespace_port`, `codespace_token_file`). People see its
   label: "Editor", "Codespace shell", "VM shell". In those names and labels, "codespace" means the container, "VM"
   the host, and "terminal" only VS Code's own; a bare "tunnel" is a sish tunnel, the editor's other mode is "VS Code
-  tunnel". Something new gets an id
-  and a label and follows the same names. VM metrics are named `cde` on purpose (`cde-metrics`, `CDE_METRICS_*`,
-  job `cde-vm`, drop-in `cde.conf`); only their heredoc delimiters keep the `CODESPACE_..._EOF` form.
+  tunnel". Something new gets an id and a label and follows the same names. VM metrics are named `cde` on purpose
+  (`cde-metrics`, job `cde-vm`, drop-in `cde.conf`); their settings (`CODESPACE_METRICS_*`) and heredoc delimiters
+  keep the `CODESPACE_` prefix.
 - `packer-qemu.yml` is triggered by `workflow_run`, so it always runs the default branch's copy: a tag builds its own
   `qemu.pkr.hcl` with `main`'s workflow (runner, env, `PKR_VAR_*`). A pre-release can't test edits to that workflow,
   and `qemu.pkr.hcl`'s defaults must work under `main`'s.
@@ -109,9 +109,10 @@ Settled; reviewers shouldn't re-raise these.
 - The editor and each shell have their own sish tunnel (one template, one script), so a refused name on one doesn't
   drop the others. `systemctl disable --now codespace-tunnel@<id>` is the off switch.
 - A shell fault is information only in `dev status`; it doesn't make the codespace unhealthy.
-- VM metrics (README "VM metrics") run on the VM, not in the container: they have to outlive it. They are on
-  whenever the Slack bot wrote `/etc/glueops/metrics.env`, with no per-user opt-in. No owner label: the hostname is
-  the identity, and the VM image's tag and region (`image_tag`, `region`, from the bot) are the only other labels. Nothing is kept on disk for an endpoint that is away.
+- VM metrics (README "VM metrics") run on the VM, not in the container: they have to outlive it. They are on whenever
+  the Slack bot wrote `/etc/glueops/metrics.env`, with no per-user opt-in. No owner label: the hostname is the
+  identity, and the VM image's tag and region (`image_tag`, `region`, from the bot) are the only other labels. Nothing
+  is kept on disk for an endpoint that is away.
 - node_exporter's collectors are opt-in (the drop-in lists them) and it listens on 127.0.0.1 only. Its version is
   Debian's, not pinned. No textfile collector.
 - Accepted edge cases, not fixed:

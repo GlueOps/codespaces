@@ -88,7 +88,7 @@ The VM's side of the contract with the Slack bot, which writes these files throu
 | `/etc/glueops/tunnel_endpoint` | every tunnel | the regional sish host, e.g. `<region>.tunnels.cde.glueopshosted.com` |
 | `/etc/glueops/cde_token` | the browser editor (serve-web) and `codespace-tunnel@editor` | the editor's connection token, `?tkn=` in its URL |
 | `/etc/glueops/shell_token` | both shells: `codespace-tunnel@{shell,vm}` and `codespace-ttyd@{shell,vm}` | 32-128 letters and digits; the shell password, user `vscode` |
-| `/etc/glueops/metrics.env` | VM metrics: `cde-metrics` | unquoted lines: `CDE_METRICS_URL=https://<host>/v1/metrics` (https only, no user or query), `CDE_METRICS_TENANT=<tenant>` and, optionally, `CDE_METRICS_IMAGE=<VM image tag>` and `CDE_METRICS_REGION=<region>` (each letters, digits, `.`, `_`, `-`; the two optional ones start with a letter) |
+| `/etc/glueops/metrics.env` | VM metrics: `cde-metrics` | unquoted lines: `CODESPACE_METRICS_URL=https://<host>/v1/metrics` (https only, no user or query), `CODESPACE_METRICS_TENANT=<tenant>` and, optionally, `CODESPACE_METRICS_IMAGE=<VM image tag>` and `CODESPACE_METRICS_REGION=<region>` (each letters, digits, `.`, `_`, `-`; the two optional ones start with a letter) |
 
 The editor is at `https://<hostname>.<endpoint>`. The VM never prints the shell password; only the Slack bot's links
 carry it (`https://vscode:<password>@shell-<hostname>.<endpoint>/`). In a tunnel's journal, "remote port forwarding failed" means sish refused its
@@ -96,25 +96,27 @@ name, e.g. because something else holds it.
 
 ### VM metrics
 
-The VM sends its own CPU, memory, disk, filesystem, network, pressure and OOM-kill numbers to a metrics endpoint
-once a minute, as job `cde-vm`, under its hostname (with `vm-` in front if it doesn't start with a letter) and with its region and the tag of the image it was created from. With them go the kernel and OS version and the names of its local disks, their
-mount points and its network interfaces. It sends nothing from inside the container: no process names, command
-lines, container names or file contents.
+The VM sends its own CPU, memory, disk, filesystem, network, pressure and OOM-kill numbers to a metrics endpoint once
+a minute, as job `cde-vm`, under its hostname (with `vm-` in front if it doesn't start with a letter) and with its
+region and the tag of the image it was created from. With them go the kernel and OS version and the names of its local
+disks, their mount points and its network interfaces. It sends nothing from inside the container: no process names,
+command lines, container names or file contents.
 
 - **`prometheus-node-exporter`** (Debian's package) collects them on `127.0.0.1:9100`. A drop-in
   (`prometheus-node-exporter.service.d/cde.conf`) picks the collectors, and leaves out Docker's interfaces
   and every filesystem that isn't a local disk.
-- **`cde-metrics`** (`cde-metrics.service`) runs `otelcol`, which reads that port and pushes OTLP/HTTP
-  to `CDE_METRICS_URL` with `X-Scope-OrgID: <CDE_METRICS_TENANT>`. It runs only while
-  `/etc/glueops/metrics.env` has both settings (`CDE_METRICS_IMAGE` and `CDE_METRICS_REGION` are optional:
-  every series gets them as `image_tag` and `region`, or `unknown`); without the file nothing leaves the VM. `codespace-ensure` starts it
-  within a minute of the file appearing.
+- **`cde-metrics`** (`cde-metrics.service`) runs `otelcol`, which reads that port and pushes OTLP/HTTP to
+  `CODESPACE_METRICS_URL` with `X-Scope-OrgID: <CODESPACE_METRICS_TENANT>`. It runs only while
+  `/etc/glueops/metrics.env` has both settings (`CODESPACE_METRICS_IMAGE` and `CODESPACE_METRICS_REGION` are optional:
+  every series gets them as `image_tag` and `region`, or `unknown`); without the file nothing leaves the VM.
+  `codespace-ensure` starts it within a minute of the file appearing.
 
 `dev status` has a `vm metrics` line. It is information only: it says whether the service runs, not whether the
 endpoint accepts the pushes, and it never makes the codespace unhealthy. A refused or failed push is in
 `sudo journalctl -u cde-metrics` (in a long outage the cause is on the `Dropping data` lines, between the
-`sending queue is full` ones). A push the endpoint refuses is dropped; while the endpoint is away a few pushes
-are held and retried in order, and the rest of a long outage is lost. To turn it off on one VM: `sudo systemctl disable --now cde-metrics`.
+`sending queue is full` ones). A push the endpoint refuses is dropped; while the endpoint is away a few pushes are
+held and retried in order, and the rest of a long outage is lost. To turn it off on one VM:
+`sudo systemctl disable --now cde-metrics`.
 
 ## CDE bootstrap: `cde-init` / `CDE_SETUP_SCRIPT`
 

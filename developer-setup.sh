@@ -137,7 +137,7 @@ CODESPACE_CDE_TOKEN_FILE=/etc/glueops/cde_token
 CODESPACE_SHELL_TOKEN_FILE=/etc/glueops/shell_token
 CODESPACE_ENV_FILE=/etc/glueops/codespace.env
 CODESPACE_ENDPOINT_FILE=/etc/glueops/tunnel_endpoint
-CDE_METRICS_ENV_FILE=/etc/glueops/metrics.env
+CODESPACE_METRICS_ENV_FILE=/etc/glueops/metrics.env
 
 # The regional sish endpoint, written by cloud-init; empty when the file is missing.
 codespace_tunnel_endpoint() {
@@ -426,9 +426,9 @@ sudo tee /usr/local/bin/cde-metrics > /dev/null <<'CODESPACE_METRICS_EOF'
 # cde-metrics: push the VM's node_exporter metrics (127.0.0.1:9100) to the OTLP endpoint in
 # /etc/glueops/metrics.env, as this VM's hostname. Run by cde-metrics.service; --check says whether
 # the file has both settings:
-#   CDE_METRICS_URL=https://<host>/v1/metrics
-#   CDE_METRICS_TENANT=<the X-Scope-OrgID the endpoint accepts>
-# CDE_METRICS_IMAGE=<the VM image's tag> and CDE_METRICS_REGION=<region> are optional and become the
+#   CODESPACE_METRICS_URL=https://<host>/v1/metrics
+#   CODESPACE_METRICS_TENANT=<the X-Scope-OrgID the endpoint accepts>
+# CODESPACE_METRICS_IMAGE=<the VM image's tag> and CODESPACE_METRICS_REGION=<region> are optional and become the
 # image_tag and region labels.
 set -euo pipefail
 export LC_ALL=C
@@ -437,11 +437,11 @@ export LC_ALL=C
 
 # One setting, read rather than sourced: the file is data, not a script.
 setting() {
-    [ -r "$CDE_METRICS_ENV_FILE" ] || return 0
-    sed -n "s/^$1=//p" "$CDE_METRICS_ENV_FILE" | head -n1 | tr -d '[:space:]'
+    [ -r "$CODESPACE_METRICS_ENV_FILE" ] || return 0
+    sed -n "s/^$1=//p" "$CODESPACE_METRICS_ENV_FILE" | head -n1 | tr -d '[:space:]'
 }
-url="$(setting CDE_METRICS_URL)"
-tenant="$(setting CDE_METRICS_TENANT)"
+url="$(setting CODESPACE_METRICS_URL)"
+tenant="$(setting CODESPACE_METRICS_TENANT)"
 # otelcol substitutes these into its YAML as text, so only plain values get through.
 valid() {
     [[ "$url" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$ ]] && [[ "$tenant" =~ ^[A-Za-z0-9._-]+$ ]]
@@ -452,7 +452,7 @@ if [ "${1:-}" = --check ]; then
     exit
 fi
 if ! valid; then
-    echo "cde-metrics: $CDE_METRICS_ENV_FILE needs CDE_METRICS_URL (https://...) and CDE_METRICS_TENANT" >&2
+    echo "cde-metrics: $CODESPACE_METRICS_ENV_FILE needs CODESPACE_METRICS_URL (https://...) and CODESPACE_METRICS_TENANT" >&2
     exit 1
 fi
 # A label has to start with a letter: otelcol reads its YAML's 1.10 as 1.1, 2026-11-30 as a timestamp, - as a list
@@ -465,11 +465,11 @@ label() {
     value="$(setting "$1")"
     if plain "$value"; then echo "$value"; else echo unknown; fi
 }
-image="$(label CDE_METRICS_IMAGE)"
-region="$(label CDE_METRICS_REGION)"
-CDE_METRICS_INSTANCE="$(hostname)"
-plain "$CDE_METRICS_INSTANCE" || CDE_METRICS_INSTANCE="vm-$CDE_METRICS_INSTANCE"
-export CDE_METRICS_URL="$url" CDE_METRICS_TENANT="$tenant" CDE_METRICS_IMAGE="$image" CDE_METRICS_REGION="$region" CDE_METRICS_INSTANCE
+image="$(label CODESPACE_METRICS_IMAGE)"
+region="$(label CODESPACE_METRICS_REGION)"
+CODESPACE_METRICS_INSTANCE="$(hostname | tr -cd 'A-Za-z0-9._-')"
+plain "$CODESPACE_METRICS_INSTANCE" || CODESPACE_METRICS_INSTANCE="vm-$CODESPACE_METRICS_INSTANCE"
+export CODESPACE_METRICS_URL="$url" CODESPACE_METRICS_TENANT="$tenant" CODESPACE_METRICS_IMAGE="$image" CODESPACE_METRICS_REGION="$region" CODESPACE_METRICS_INSTANCE
 exec /usr/local/bin/otelcol --config /usr/local/lib/codespace/metrics.yaml
 CODESPACE_METRICS_EOF
 
@@ -485,9 +485,9 @@ receivers:
             - targets: ["127.0.0.1:9100"]
               # Every VM scrapes the same address: without this they would all be one instance.
               labels:
-                instance: ${env:CDE_METRICS_INSTANCE}
-                image_tag: ${env:CDE_METRICS_IMAGE}
-                region: ${env:CDE_METRICS_REGION}
+                instance: ${env:CODESPACE_METRICS_INSTANCE}
+                image_tag: ${env:CODESPACE_METRICS_IMAGE}
+                region: ${env:CODESPACE_METRICS_REGION}
           metric_relabel_configs:
             # udev's disk serial, WWN and model, filesystem and LVM UUIDs; and timings nobody reads.
             - source_labels: [__name__]
@@ -503,9 +503,9 @@ processors:
       - delete_key(resource.attributes, "url.scheme")
 exporters:
   otlp_http:
-    metrics_endpoint: ${env:CDE_METRICS_URL}
+    metrics_endpoint: ${env:CODESPACE_METRICS_URL}
     headers:
-      X-Scope-OrgID: ${env:CDE_METRICS_TENANT}
+      X-Scope-OrgID: ${env:CODESPACE_METRICS_TENANT}
     timeout: 10s
     # A refusal (400, 403, 413) is dropped at once and logged. A gateway error or no answer is retried, slowly
     # so a fleet doesn't hammer an endpoint that is coming back, for five minutes (the default), then dropped.
@@ -587,7 +587,7 @@ shell_status() { # <id> <label>
 metrics_status() {
     local unit=cde-metrics
     if ! cde-metrics --check; then
-        row "vm metrics" "off: $CDE_METRICS_ENV_FILE is missing or incomplete"
+        row "vm metrics" "off: $CODESPACE_METRICS_ENV_FILE is missing or incomplete"
     elif ! systemctl is-enabled --quiet "$unit.service"; then
         row "vm metrics" "off: disabled (sudo systemctl enable --now $unit)"
     elif ! systemctl is-active --quiet "$unit.service"; then

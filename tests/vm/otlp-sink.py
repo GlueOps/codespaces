@@ -16,16 +16,17 @@ class Sink(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         encoding = self.headers.get("Content-Encoding", "none")
         raw = gzip.decompress(body) if encoding == "gzip" else body
+        # \x06 is protobuf's length byte: it matches a 6-byte string whole, so "region" isn't found in its value.
         print(
             "POST %s tenant=%s encoding=%s job=%s instance=%s image_tag=%s region=%s cpu=%s target_attrs=%s disk_ids=%s"
             % (
                 self.path,
                 self.headers.get("X-Scope-OrgID"),
                 encoding,
-                yn(b"cde-vm" in raw),
+                yn(b"\x06cde-vm" in raw),
                 yn(b"instance-label-check" in raw),
                 yn(b"image_tag" in raw and b"image-label-check" in raw),
-                yn(b"region-label-check" in raw),
+                yn(b"\x06region" in raw and b"region-label-check" in raw),
                 yn(b"node_cpu_seconds_total" in raw),
                 yn(any(a in raw for a in (b"server.port", b"server.address", b"url.scheme"))),
                 yn(b"node_disk_info" in raw or b"node_disk_filesystem_info" in raw),

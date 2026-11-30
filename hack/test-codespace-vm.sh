@@ -141,12 +141,12 @@ sink_pid=$!
 # The shipped config, with a short interval so the test doesn't wait a minute for the first scrape.
 sed 's/scrape_interval: 60s/scrape_interval: 2s/' /usr/local/lib/codespace/metrics.yaml > /tmp/metrics-test.yaml
 # Not this container's hostname: node_uname_info carries that anyway, so it would prove nothing.
-export CDE_METRICS_URL=http://127.0.0.1:14318/v1/metrics CDE_METRICS_TENANT=test-tenant CDE_METRICS_INSTANCE=instance-label-check CDE_METRICS_IMAGE=image-label-check CDE_METRICS_REGION=region-label-check
+export CODESPACE_METRICS_URL=http://127.0.0.1:14318/v1/metrics CODESPACE_METRICS_TENANT=test-tenant CODESPACE_METRICS_INSTANCE=instance-label-check CODESPACE_METRICS_IMAGE=image-label-check CODESPACE_METRICS_REGION=region-label-check
 /tmp/otelcol validate --config /usr/local/lib/codespace/metrics.yaml < /dev/null || { echo "  FAIL: otelcol rejects metrics.yaml" >&2; exit 1; }
 echo "  ok   otelcol accepts metrics.yaml"
 timeout 20 /tmp/otelcol --config /tmp/metrics-test.yaml < /dev/null > /tmp/otelcol.log 2>&1 || true
 kill "$sink_pid" "$ne_pid" 2> /dev/null || true
-unset CDE_METRICS_URL CDE_METRICS_TENANT CDE_METRICS_INSTANCE CDE_METRICS_IMAGE CDE_METRICS_REGION
+unset CODESPACE_METRICS_URL CODESPACE_METRICS_TENANT CODESPACE_METRICS_INSTANCE CODESPACE_METRICS_IMAGE CODESPACE_METRICS_REGION
 push="$(head -n1 /tmp/sink.log)"
 for want in "POST /v1/metrics" "tenant=test-tenant" "encoding=gzip" "job=yes" "instance=yes" "image_tag=yes" "region=yes" "cpu=yes" "target_attrs=no" "disk_ids=no"; do
     grep -qF -- "$want" <<< "$push" || { echo "  FAIL: push isn't $want: ${push:-nothing arrived}" >&2; sed 's/^/    /' /tmp/otelcol.log; exit 1; }

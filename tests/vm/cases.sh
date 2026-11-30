@@ -28,8 +28,8 @@ token() { echo "$TOKEN" > /etc/glueops/cde_token; chmod 644 /etc/glueops/cde_tok
 shell_token() { echo "$SHELL_TOKEN" > /etc/glueops/shell_token; chmod 644 /etc/glueops/shell_token; }
 # The Slack bot's settings for VM metrics; an argument replaces the file's content.
 metrics_env() {
-    printf '%s\n' "${1:-CDE_METRICS_URL=https://ingest.example.com/v1/metrics
-CDE_METRICS_TENANT=test-tenant}" > /etc/glueops/metrics.env
+    printf '%s\n' "${1:-CODESPACE_METRICS_URL=https://ingest.example.com/v1/metrics
+CODESPACE_METRICS_TENANT=test-tenant}" > /etc/glueops/metrics.env
     chmod 644 /etc/glueops/metrics.env
 }
 state() { echo "$2" > "$STATE/$1"; chmod 666 "$STATE/$1"; }
@@ -175,43 +175,43 @@ echo "== cde-metrics"
 mcheck() { su nobody -s /bin/bash -c "cde-metrics --check" > /dev/null 2>&1; }
 reset_state
 if mcheck; then fail "no metrics.env: skipped"; else pass "no metrics.env: skipped"; fi
-metrics_env "CDE_METRICS_URL=https://ingest.example.com/v1/metrics"
+metrics_env "CODESPACE_METRICS_URL=https://ingest.example.com/v1/metrics"
 if mcheck; then fail "URL without a tenant: skipped"; else pass "URL without a tenant: skipped"; fi
 metrics_env
 if mcheck; then pass "URL and tenant: runs"; else fail "URL and tenant: runs"; fi
 for bad in "http://ingest.example.com/v1/metrics|test-tenant" "https://user:pw@ingest.example.com/v1/metrics|test-tenant" \
     "https://ingest.example.com/v1/metrics?a=b|test-tenant" "https://ingest.example.com/v1/metrics|a: {b: c}" "https://ingest.example.com/v1/metrics|"; do
-    metrics_env "CDE_METRICS_URL=${bad%%|*}
-CDE_METRICS_TENANT=${bad#*|}"
+    metrics_env "CODESPACE_METRICS_URL=${bad%%|*}
+CODESPACE_METRICS_TENANT=${bad#*|}"
     if mcheck; then fail "  refused: $bad"; else pass "  refused: $bad"; fi
 done
 reset_state; metrics_env
 run su nobody -s /bin/bash -c cde-metrics
 expect_call "runs otelcol with the config, this VM's hostname and the settings" \
     "otelcol --config /usr/local/lib/codespace/metrics.yaml url=https://ingest.example.com/v1/metrics tenant=test-tenant instance=testvm image=unknown region=unknown [as nobody]"
-reset_state; metrics_env "CDE_METRICS_URL=https://ingest.example.com/v1/metrics
-CDE_METRICS_TENANT=test-tenant
-CDE_METRICS_IMAGE=v1.2.3-rc1
-CDE_METRICS_REGION=example-region-1"
+reset_state; metrics_env "CODESPACE_METRICS_URL=https://ingest.example.com/v1/metrics
+CODESPACE_METRICS_TENANT=test-tenant
+CODESPACE_METRICS_IMAGE=v1.2.3-rc1
+CODESPACE_METRICS_REGION=example-region-1"
 run su nobody -s /bin/bash -c cde-metrics
 expect_call "  with the image tag and region when the file has them" "tenant=test-tenant instance=testvm image=v1.2.3-rc1 region=example-region-1 [as nobody]"
-reset_state; metrics_env "CDE_METRICS_URL=https://ingest.example.com/v1/metrics
-CDE_METRICS_TENANT=test-tenant
-CDE_METRICS_IMAGE=1.10
-CDE_METRICS_REGION=a/b"
+reset_state; metrics_env "CODESPACE_METRICS_URL=https://ingest.example.com/v1/metrics
+CODESPACE_METRICS_TENANT=test-tenant
+CODESPACE_METRICS_IMAGE=1.10
+CODESPACE_METRICS_REGION=a/b"
 run su nobody -s /bin/bash -c cde-metrics
 expect_call "  and 'unknown' for one that isn't a plain word starting with a letter" "tenant=test-tenant instance=testvm image=unknown region=unknown [as nobody]"
-reset_state; metrics_env "CDE_METRICS_URL=https://ingest.example.com/v1/metrics
-CDE_METRICS_TENANT=test-tenant
-CDE_METRICS_IMAGE=Null"
-mkdir -p /tmp/numeric-host; printf '#!/bin/sh\necho 1.10\n' > /tmp/numeric-host/hostname; chmod 755 /tmp/numeric-host /tmp/numeric-host/hostname
+reset_state; metrics_env "CODESPACE_METRICS_URL=https://ingest.example.com/v1/metrics
+CODESPACE_METRICS_TENANT=test-tenant
+CODESPACE_METRICS_IMAGE=Null"
+mkdir -p /tmp/numeric-host; printf '#!/bin/sh\necho 1.1:0\n' > /tmp/numeric-host/hostname; chmod 755 /tmp/numeric-host /tmp/numeric-host/hostname
 run su nobody -s /bin/bash -c 'PATH=/tmp/numeric-host:$PATH cde-metrics'
-expect_call "  or for null, and a hostname that doesn't start with a letter gets a vm- prefix" "tenant=test-tenant instance=vm-1.10 image=unknown region=unknown [as nobody]"
-reset_state; metrics_env "CDE_METRICS_TENANT=test-tenant"
+expect_call "  or for null, and a hostname loses its odd characters and gets a vm- prefix if it doesn't start with a letter" "tenant=test-tenant instance=vm-1.10 image=unknown region=unknown [as nobody]"
+reset_state; metrics_env "CODESPACE_METRICS_TENANT=test-tenant"
 run cde-metrics
 expect_rc "incomplete settings, started by hand: fails" 1
 expect_no_call "  and otelcol isn't run" "otelcol"
-if grep -qF "/etc/glueops/metrics.env needs CDE_METRICS_URL" <<< "$out"; then pass "  says what the file needs"; else fail "  says what the file needs ($out)"; fi
+if grep -qF "/etc/glueops/metrics.env needs CODESPACE_METRICS_URL" <<< "$out"; then pass "  says what the file needs"; else fail "  says what the file needs ($out)"; fi
 u=/etc/systemd/system/cde-metrics.service
 for line in "ExecCondition=/usr/local/bin/cde-metrics --check" ExecStart=/usr/local/bin/cde-metrics DynamicUser=yes Restart=always \
     WantedBy=cloud-init.target; do
