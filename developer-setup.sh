@@ -45,10 +45,9 @@ ExecStart=/usr/bin/prometheus-node-exporter \
     --collector.vmstat "--collector.vmstat.fields=^(oom_kill|pgmajfault|pswp(in|out))$$" \
     "--collector.filesystem.fs-types-include=^(ext[234]|xfs|btrfs|vfat)$$" \
     "--collector.netdev.device-exclude=^(lo|veth.*|br-.*|docker.*|cni.*|flannel.*)$$"
-# It must never be what tips a busy codespace over: small, and first to be killed. So it has to come back
-# however often that happens: the VMs that run out of memory are the ones worth watching.
+# It must never be what tips a busy codespace over, and it has to come back however often it is killed:
+# the VMs that run out of memory are the ones worth watching.
 MemoryMax=64M
-OOMScoreAdjust=500
 Restart=always
 RestartSec=30s
 CODESPACE_NODE_EXPORTER_DROPIN_EOF
@@ -916,10 +915,9 @@ ExecCondition=/usr/local/bin/codespace-metrics --check
 ExecStart=/usr/local/bin/codespace-metrics
 Restart=always
 RestartSec=30s
-# It must never be what tips a busy codespace over: capped, and first to be killed.
+# It must never be what tips a busy codespace over.
 Environment=GOMEMLIMIT=150MiB
 MemoryMax=200M
-OOMScoreAdjust=500
 
 [Install]
 WantedBy=cloud-init.target
