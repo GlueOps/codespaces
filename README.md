@@ -88,10 +88,37 @@ The VM's side of the contract with the Slack bot, which writes these files throu
 | `/etc/glueops/tunnel_endpoint` | every tunnel | the regional sish host, e.g. `<region>.tunnels.cde.glueopshosted.com` |
 | `/etc/glueops/cde_token` | the browser editor (serve-web) and `codespace-tunnel@editor` | the editor's connection token, `?tkn=` in its URL |
 | `/etc/glueops/shell_token` | both shells: `codespace-tunnel@{shell,vm}` and `codespace-ttyd@{shell,vm}` | 32-128 letters and digits; the shell password, user `vscode` |
+| `/etc/glueops/metrics.env` | VM metrics: `cde-metrics` | unquoted lines: `CODESPACE_METRICS_URL=https://<host>/v1/metrics` (https only, no user or query), `CODESPACE_METRICS_TENANT=<tenant>` and, optionally, `CODESPACE_METRICS_IMAGE=<VM image tag>` and `CODESPACE_METRICS_REGION=<region>` (each letters, digits, `.`, `_`, `-`; the two optional ones start with a letter) |
 
 The editor is at `https://<hostname>.<endpoint>`. The VM never prints the shell password; only the Slack bot's links
 carry it (`https://vscode:<password>@shell-<hostname>.<endpoint>/`). In a tunnel's journal, "remote port forwarding failed" means sish refused its
 name, e.g. because something else holds it.
+
+### VM metrics
+
+Once a minute the VM sends its own numbers to a metrics endpoint: CPU, memory, disk, filesystem, network, pressure and
+OOM kills, TCP, socket and connection-tracking counters, and clock sync. They go as job `cde-vm`, under its hostname
+(with `vm-` in front if it doesn't start with a letter) and with its region and the tag of the image it was created
+from. With them go the kernel and OS version and the names of its local disks, their mount points and its network
+interfaces. It sends nothing from inside the container: no process names, command lines, container names or file
+contents. Connection tracking is the VM's own table (Docker's NAT and the codespace), not the ones inside k3d nodes.
+For clock drift watch `node_timex_maxerror_seconds`: `node_timex_sync_status` changes hours late.
+
+- **`prometheus-node-exporter`** (Debian's package) collects them on `127.0.0.1:9100`. A drop-in
+  (`prometheus-node-exporter.service.d/cde.conf`) picks the collectors, and leaves out Docker's interfaces
+  and every filesystem that isn't a local disk.
+- **`cde-metrics`** (`cde-metrics.service`) runs `otelcol`, which reads that port and pushes OTLP/HTTP to
+  `CODESPACE_METRICS_URL` with `X-Scope-OrgID: <CODESPACE_METRICS_TENANT>`. It runs only while
+  `/etc/glueops/metrics.env` has both settings (`CODESPACE_METRICS_IMAGE` and `CODESPACE_METRICS_REGION` are optional:
+  every series gets them as `image_tag` and `region`, or `unknown`); without the file nothing leaves the VM.
+  `codespace-ensure` starts it within a minute of the file appearing.
+
+`dev status` has a `vm metrics` line. It is information only: it says whether the service runs, not whether the
+endpoint accepts the pushes, and it never makes the codespace unhealthy. A refused or failed push is in
+`sudo journalctl -u cde-metrics` (in a long outage the cause is on the `Dropping data` lines, between the
+`sending queue is full` ones). A push the endpoint refuses is dropped; while the endpoint is away a few pushes are
+held and retried in order, and the rest of a long outage is lost. To turn it off on one VM:
+`sudo systemctl disable --now cde-metrics`.
 
 ## CDE bootstrap: `cde-init` / `CDE_SETUP_SCRIPT`
 
@@ -165,7 +192,7 @@ The command lives at `.devcontainer/libexec/captain_utils/crds`, installed to `/
 and deliberately off the PATH; its file header carries the full usage and the contract it is held to. Tests:
 `hack/test-captain-utils.sh` (offline, seconds) and `CRDS_TEST_KIND=1 hack/test-captain-utils.sh` for the cluster
 test. (`hack/test.sh` runs every app's suite, including gluekube_ssh's, which requires python3, and the VM suite
-`hack/test-codespace-vm.sh` with `CODESPACE_VM_TEST_DOCKER=1`, which needs docker.)
+`hack/test-codespace-vm.sh` with `CODESPACE_VM_TEST_DOCKER=1`, which needs docker and the network.)
 
 ### Before an app chart bump: `app_chart_preflight`
 
@@ -208,7 +235,7 @@ To test a `pre-release` you will first to do the following:
 2) In the nonprod slack channel for the developer workspaces (e.g. `#testing-developer-workspaces`) run `!vm` and you should see the `pre-release` tag.
 3) Select the `pre-release` tag. The VM starts the codespace from that tag by itself; log in and run `dev` to see it.
 4) To try a different image tag on that VM: `export ENVIRONMENT=nonprod`, then `dev reset` and pick the tag. This deletes the container and its home and `/nix` volumes.
-5) Before promoting the `pre-release`, run `hack/vm-recovery-test.sh root@<vm>` against a nonprod VM created this way (one with a token and one without, both with the browser shells; on the one without, finish the device login first: the code is in `dev status`): it kills the editor, each sish tunnel and the container, restarts docker and tailscaled, and reboots, and checks the codespace comes back each time and the reboot keeps the VM's SSH host keys. Run it on a libvirt or Proxmox VM: they attach the cloud-init seed only at first boot, so only there does a reboot show whether cloud-init re-initialises the VM. Also check the first boot: the URL from Slack should work a few minutes after the VM is created, without logging in.
+5) Before promoting the `pre-release`, run `hack/vm-recovery-test.sh root@<vm>` (it also checks VM metrics when the VM has a `metrics.env`) against a nonprod VM created this way (one with a token and one without, both with the browser shells; on the one without, finish the device login first: the code is in `dev status`): it kills the editor, each sish tunnel and the container, restarts docker and tailscaled, and reboots, and checks the codespace comes back each time and the reboot keeps the VM's SSH host keys. Run it on a libvirt or Proxmox VM: they attach the cloud-init seed only at first boot, so only there does a reboot show whether cloud-init re-initialises the VM. Also check the first boot: the URL from Slack should work a few minutes after the VM is created, without logging in.
 
 
 # Local Dev / Running packer locally:
