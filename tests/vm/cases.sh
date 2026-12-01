@@ -214,10 +214,10 @@ expect_no_call "  and otelcol isn't run" "otelcol"
 if grep -qF "/etc/glueops/metrics.env needs CODESPACE_METRICS_URL" <<< "$out"; then pass "  says what the file needs"; else fail "  says what the file needs ($out)"; fi
 u=/etc/systemd/system/cde-metrics.service
 for line in "ExecCondition=/usr/local/bin/cde-metrics --check" ExecStart=/usr/local/bin/cde-metrics DynamicUser=yes Restart=always \
-    WantedBy=cloud-init.target; do
+    MemoryMax=200M WantedBy=cloud-init.target; do
     if grep -qxF "$line" $u; then pass "  unit has $line"; else fail "  unit has $line"; fi
 done
-if grep -qxF Restart=always /etc/systemd/system/prometheus-node-exporter.service.d/cde.conf; then pass "node_exporter always restarts"; else fail "node_exporter always restarts"; fi
+if grep -qxF MemoryMax=64M /etc/systemd/system/prometheus-node-exporter.service.d/cde.conf; then pass "node_exporter has a memory cap"; else fail "node_exporter has a memory cap"; fi
 
 echo "== codespace-ttyd"
 reset_state; shell_token

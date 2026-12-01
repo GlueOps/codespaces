@@ -23,7 +23,7 @@ echo "== install test dependencies"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq > /dev/null
 apt-get install -y -qq --no-install-recommends systemd cloud-init sudo jq bsdutils util-linux openssh-client shellcheck \
-    curl ca-certificates python3-minimal prometheus-node-exporter > /dev/null
+    curl ca-certificates python3 prometheus-node-exporter > /dev/null
 
 # delimiter -> installed path, as developer-setup.sh writes them
 files=(
@@ -150,7 +150,7 @@ timeout 20 /tmp/otelcol --config /tmp/metrics-test.yaml < /dev/null > /tmp/otelc
 kill "$sink_pid" "$ne_pid" 2> /dev/null || true
 unset CODESPACE_METRICS_URL CODESPACE_METRICS_TENANT CODESPACE_METRICS_INSTANCE CODESPACE_METRICS_IMAGE CODESPACE_METRICS_REGION
 push="$(head -n1 /tmp/sink.log)"
-for want in "POST /v1/metrics" "tenant=test-tenant" "encoding=gzip" "job=yes" "instance=yes" "image_tag=yes" "region=yes" "cpu=yes" "target_attrs=no" "disk_ids=no"; do
+for want in "POST /v1/metrics" "tenant=test-tenant" "encoding=gzip" "job=yes" "instance=yes" "image_tag=yes" "region=yes" "cpu=yes" "target_attrs=no" "disk_ids=no" "collector_pressure=no"; do
     grep -qF -- "$want" <<< "$push" || { echo "  FAIL: push isn't $want: ${push:-nothing arrived}" >&2; sed 's/^/    /' /tmp/otelcol.log; exit 1; }
 done
 echo "  ok   $push"

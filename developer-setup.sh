@@ -48,10 +48,9 @@ ExecStart=/usr/bin/prometheus-node-exporter \
     --collector.vmstat "--collector.vmstat.fields=^(oom_kill|pgmajfault|pswp(in|out))$$" \
     "--collector.filesystem.fs-types-include=^(ext[234]|xfs|btrfs|vfat)$$" \
     "--collector.netdev.device-exclude=^(lo|veth.*|br-.*|docker.*|cni.*|flannel.*)$$"
-# It must never be what tips a busy codespace over, and it has to come back however often it is killed:
-# the VMs that run out of memory are the ones worth watching.
+# It must never be what tips a busy codespace over, and Debian's unit (Restart=on-failure) brings it back however
+# often it is killed: the VMs that run out of memory are the ones worth watching.
 MemoryMax=64M
-Restart=always
 RestartSec=30s
 CODESPACE_NODE_EXPORTER_DROPIN_EOF
 sudo apt install --no-install-recommends prometheus-node-exporter -y
@@ -427,7 +426,7 @@ CODESPACE_TTYD_EOF
 sudo tee /usr/local/bin/cde-metrics > /dev/null <<'CODESPACE_METRICS_EOF'
 #!/usr/bin/env bash
 # cde-metrics: push the VM's node_exporter metrics (127.0.0.1:9100) to the OTLP endpoint in
-# /etc/glueops/metrics.env, as this VM's hostname. Run by cde-metrics.service; --check says whether
+# /etc/glueops/metrics.env, always as this VM's hostname. Run by cde-metrics.service; --check says whether
 # the file has both settings:
 #   CODESPACE_METRICS_URL=https://<host>/v1/metrics
 #   CODESPACE_METRICS_TENANT=<the X-Scope-OrgID the endpoint accepts>
@@ -496,9 +495,13 @@ receivers:
             - source_labels: [__name__]
               regex: node_disk_info|node_disk_filesystem_info|node_disk_device_mapper_info|node_scrape_collector_duration_seconds
               action: drop
+            # Debian's kernel has no IRQ pressure, so this is always 0 although the other pressure series are there.
+            - source_labels: [__name__, collector]
+              regex: node_scrape_collector_success;pressure
+              action: drop
 processors:
   # An instance without a port leaves server.port empty, which becomes target_info{server_port=""}: the
-  # endpoint's storage rejects a series with an empty label. Without all three there is no target_info.
+  # endpoint's storage rejects a series with an empty label. With all three deleted, no target_info is sent.
   transform:
     metric_statements:
       - delete_key(resource.attributes, "server.port")

@@ -16,20 +16,21 @@ class Sink(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         encoding = self.headers.get("Content-Encoding", "none")
         raw = gzip.decompress(body) if encoding == "gzip" else body
-        # \x06 is protobuf's length prefix, so only a whole 6-byte string matches: the key "region", not its value.
+        # The leading byte is protobuf's length prefix, so only the whole string matches: the key "region", not its value.
         print(
-            "POST %s tenant=%s encoding=%s job=%s instance=%s image_tag=%s region=%s cpu=%s target_attrs=%s disk_ids=%s"
+            "POST %s tenant=%s encoding=%s job=%s instance=%s image_tag=%s region=%s cpu=%s target_attrs=%s disk_ids=%s collector_pressure=%s"
             % (
                 self.path,
                 self.headers.get("X-Scope-OrgID"),
                 encoding,
                 yn(b"\x06cde-vm" in raw),
                 yn(b"instance-label-check" in raw),
-                yn(b"image_tag" in raw and b"image-label-check" in raw),
+                yn(b"\x09image_tag" in raw and b"image-label-check" in raw),
                 yn(b"\x06region" in raw and b"region-label-check" in raw),
                 yn(b"node_cpu_seconds_total" in raw),
                 yn(any(a in raw for a in (b"server.port", b"server.address", b"url.scheme"))),
                 yn(b"node_disk_info" in raw or b"node_disk_filesystem_info" in raw),
+                yn(b"\x08pressure" in raw),
             ),
             flush=True,
         )

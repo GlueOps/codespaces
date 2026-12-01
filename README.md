@@ -192,7 +192,7 @@ The command lives at `.devcontainer/libexec/captain_utils/crds`, installed to `/
 and deliberately off the PATH; its file header carries the full usage and the contract it is held to. Tests:
 `hack/test-captain-utils.sh` (offline, seconds) and `CRDS_TEST_KIND=1 hack/test-captain-utils.sh` for the cluster
 test. (`hack/test.sh` runs every app's suite, including gluekube_ssh's, which requires python3, and the VM suite
-`hack/test-codespace-vm.sh` with `CODESPACE_VM_TEST_DOCKER=1`, which needs docker.)
+`hack/test-codespace-vm.sh` with `CODESPACE_VM_TEST_DOCKER=1`, which needs docker and the network.)
 
 ### Before an app chart bump: `app_chart_preflight`
 
