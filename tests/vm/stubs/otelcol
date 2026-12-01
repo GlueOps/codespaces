@@ -1,4 +1,0 @@
-#!/usr/bin/env bash
-# Logs its arguments and the settings cde-metrics exported for it.
-S=${STATE:-/tmp/vmstate}
-echo "otelcol $* url=${CODESPACE_METRICS_URL:-} tenant=${CODESPACE_METRICS_TENANT:-} instance=${CODESPACE_METRICS_INSTANCE:-} image=${CODESPACE_METRICS_IMAGE:-} region=${CODESPACE_METRICS_REGION:-} [as $(id -un)]" >> "$S/calls"
