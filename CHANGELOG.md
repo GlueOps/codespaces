@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.168.0](https://github.com/GlueOps/codespaces/compare/v0.167.0...v0.168.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* push VM metrics with GlueOps/host-metrics ([#655](https://github.com/GlueOps/codespaces/issues/655))
+
+### Features
+
+* push VM metrics with GlueOps/host-metrics ([#655](https://github.com/GlueOps/codespaces/issues/655)) ([748e5a1](https://github.com/GlueOps/codespaces/commit/748e5a13878127c281cb036a575539331a75ae15))
+
 ## [0.167.0](https://github.com/GlueOps/codespaces/compare/v0.166.0...v0.167.0) (2026-12-01)
 
 
