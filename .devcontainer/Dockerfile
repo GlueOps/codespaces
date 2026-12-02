@@ -40,6 +40,8 @@ ARG VERSION_KREW=0.5.0
 ARG VERSION_CLAUDE_CODE=2.1.316
 # renovate: datasource=github-tags depName=cloudflare/cloudflared
 ARG VERSION_CLOUDFLARED=2026.10.7
+# renovate: datasource=github-tags depName=GlueOps/captain-utils
+ARG VERSION_CAPTAIN_UTILS=1.0.0
 # One version for the code package, the CLI and the serve-web server baked below (it uses the CLI's commit).
 # renovate: datasource=github-tags depName=microsoft/vscode
 ARG VERSION_VSCODE=1.145.3
@@ -65,9 +67,25 @@ RUN for file in /etc/tools/*; do \
     done && \
     rm -rf /etc/tools
 
-# Internal helpers that must stay OFF the PATH (used by captain_utils and gluekube_ssh by absolute path, not by people)
+# Internal helpers that must stay OFF the PATH (used by gluekube_ssh by absolute path, not by people)
 COPY libexec/ /usr/local/libexec/
-RUN chmod -R a+rX /usr/local/libexec && chmod +x /usr/local/libexec/captain_utils/crds
+RUN chmod -R a+rX /usr/local/libexec
+
+# captain_utils is the GlueOps/captain-utils binary (a Go port of the old bash menu and crds command). Run as
+# `captain_utils` with no arguments it opens the menu, so the old name is a symlink. The tarball is checked against the
+# release's checksums.txt. dpkg --print-architecture (amd64/arm64) matches the asset names.
+RUN set -eux; \
+    arch="$(dpkg --print-architecture)"; \
+    base="https://github.com/GlueOps/captain-utils/releases/download/v${VERSION_CAPTAIN_UTILS}"; \
+    asset="captain-utils_v${VERSION_CAPTAIN_UTILS}_linux_${arch}.tar.gz"; \
+    cd "$(mktemp -d)"; \
+    curl -fsSLO "${base}/${asset}"; \
+    curl -fsSLO "${base}/checksums.txt"; \
+    grep -F " ${asset}" checksums.txt | sha256sum -c -; \
+    tar -xzf "${asset}"; \
+    install -m 755 "captain-utils_v${VERSION_CAPTAIN_UTILS}_linux_${arch}/captain-utils" /usr/local/bin/captain-utils; \
+    ln -s captain-utils /usr/local/bin/captain_utils; \
+    captain-utils --version
     
 RUN curl -Lo /usr/local/bin/kubectl https://dl.k8s.io/release/v${VERSION_KUBECTL}/bin/linux/amd64/kubectl \
     && chmod +x /usr/local/bin/kubectl \

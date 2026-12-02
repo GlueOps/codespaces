@@ -6,7 +6,7 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
 ## Repo map
 
 - `.devcontainer/Dockerfile`: the codespace image. `.devcontainer/tools/` holds the tools installed into it
-  (`cde-boot`, `cde-init`, `cde-trust-serve-web`, `captain_utils`, `gluekube_ssh`, ...), including the `tofu` wrapper
+  (`cde-boot`, `cde-init`, `cde-trust-serve-web`, `gluekube_ssh`, ...), including the `tofu` wrapper
   (`tools/tofu.sh`; the real binary is `/usr/local/libexec/tofu`). `.devcontainer/misc-configs/tofurc` becomes
   `~/.tofurc` (README "OpenTofu mirror").
 - `developer-setup.sh`: VM setup, run at golden-image build (Packer) and by the break-glass `curl setup.glueops.dev |
@@ -18,13 +18,16 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   writes.
 - `qemu.pkr.hcl`, `os-setup-start.sh`, `os-setup-finish.sh`: the Packer VM image.
 - `hack/`: test runners (`hack/test.sh` runs them all) and `hack/vm-recovery-test.sh` (manual, against a real VM).
+- `captain_utils` is not in this repo: the Dockerfile installs the pinned GlueOps/captain-utils release
+  (`VERSION_CAPTAIN_UTILS`, verified against the release's `checksums.txt`) as `captain-utils`, with `captain_utils`
+  as a symlink. Its code, tests and docs live in that repo; bump the pin here to ship a new version.
 - `tests/vm/`: behaviour tests and stubs for the VM scripts. App tests live under `.devcontainer/tests/<app>/`.
 
 ## Build and test (in Docker)
 
 - `hack/test-codespace-vm.sh`: the VM scripts and units, inside a pinned debian:13 container (needs docker, and the
   network: it downloads the pinned host-metrics `install.sh`, checks its sha256 and runs its `fetch`).
-- `hack/test-captain-utils.sh`, `hack/test-gluekube-ssh.sh`: the image's tools.
+- `hack/test-gluekube-ssh.sh`: the image's tools.
 - `hack/test-app-chart-preflight.sh`: `app-chart-preflight` against stubbed `kubectl` and `argocd`, no cluster. Runs
   on the host and needs bash, jq, yq (mikefarah v4), python3 (the stub Argo CD server), curl, diff and timeout.
 - `hack/test.sh`: all of the above (`CODESPACE_VM_TEST_DOCKER=1` to include the VM suite).
