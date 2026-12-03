@@ -78,13 +78,15 @@ RUN set -eux; \
     arch="$(dpkg --print-architecture)"; \
     base="https://github.com/GlueOps/captain-utils/releases/download/v${VERSION_CAPTAIN_UTILS}"; \
     asset="captain-utils_v${VERSION_CAPTAIN_UTILS}_linux_${arch}.tar.gz"; \
-    cd "$(mktemp -d)"; \
+    d="$(mktemp -d)"; \
+    cd "$d"; \
     curl -fsSLO "${base}/${asset}"; \
     curl -fsSLO "${base}/checksums.txt"; \
     grep -F " ${asset}" checksums.txt | sha256sum -c -; \
     tar -xzf "${asset}"; \
     install -m 755 "captain-utils_v${VERSION_CAPTAIN_UTILS}_linux_${arch}/captain-utils" /usr/local/bin/captain-utils; \
     ln -s captain-utils /usr/local/bin/captain_utils; \
+    cd /; rm -rf "$d"; \
     captain-utils --version
     
 RUN curl -Lo /usr/local/bin/kubectl https://dl.k8s.io/release/v${VERSION_KUBECTL}/bin/linux/amd64/kubectl \

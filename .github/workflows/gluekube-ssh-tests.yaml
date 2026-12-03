@@ -26,10 +26,9 @@ jobs:
       - name: hack/test-gluekube-ssh.sh
         run: ./hack/test-gluekube-ssh.sh
 
-  # The container test, kept as its own job so the offline suite above stays a seconds-fast signal
-  # It boots the REAL pinned ansible image against a
-  # mock AutoGlue API and asserts the bootstrap contract end to end: inventory, ProxyJump, key fetch
-  # into tmpfs, env scrubbing, prompt/helpers.
+  # The container test, kept as its own job so the offline suite above stays a seconds-fast signal.
+  # It boots the REAL pinned ansible image against a mock AutoGlue API and asserts the bootstrap
+  # contract end to end: inventory, ProxyJump, key fetch into tmpfs, env scrubbing, prompt/helpers.
   ansible-shell:
     runs-on: ubuntu-latest
     timeout-minutes: 10

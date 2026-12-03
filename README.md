@@ -161,7 +161,7 @@ GitHub is slow or down.
 in `VERSION_CAPTAIN_UTILS` (checked against the release's `checksums.txt`) as `captain-utils`, and `captain_utils` is a
 symlink to it. Run with no arguments it opens the menu; with arguments it behaves as `captain-utils`
 (`captain-utils --help`). The usage, the `crds` flow and its safety contract, exit codes and the `-o json` output for
-scripts are documented in that repo's README. Run `crds` before ArgoCD and again after it, as the menu's order does.
+scripts are documented in that repo's README. Run `crds` before ArgoCD.
 
 To ship a new version, bump `VERSION_CAPTAIN_UTILS` in `.devcontainer/Dockerfile`. Its tests run in that repo; this
 repo has none for it. `hack/test.sh` runs the suites of the tools that live here, including gluekube_ssh's, which

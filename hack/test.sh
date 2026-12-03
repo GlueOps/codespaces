@@ -1,7 +1,6 @@
 #!/bin/bash
 # Convenience wrapper: runs every app's checks. Each app has its own runner and its own CI workflow
-# with per-app path triggers (only the shared Dockerfile triggers both) - use these directly when
-# working on one app:
+# with per-app path triggers - use these directly when working on one app:
 #   hack/test-gluekube-ssh.sh    (gluekube_ssh; GLUEKUBE_TEST_DOCKER=1 adds the container test)
 #   hack/test-app-chart-preflight.sh (app-chart-preflight)
 #   hack/test-codespace-vm.sh    (developer-setup.sh's VM scripts and units; needs docker and the
