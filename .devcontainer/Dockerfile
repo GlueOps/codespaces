@@ -20,6 +20,8 @@ ARG VERSION_HELM=3.21.4
 ARG VERSION_KIND=0.33.0
 # renovate: datasource=github-tags depName=derailed/k9s
 ARG VERSION_K9S=0.51.0
+# renovate: datasource=github-releases depName=nklmilojevic/sofka
+ARG VERSION_SOFKA=0.41.0
 # renovate: datasource=github-tags depName=terraform-docs/terraform-docs
 ARG VERSION_TERRAFORM_DOCS=0.24.0
 # renovate: datasource=github-tags depName=doitintl/kube-no-trouble
@@ -93,6 +95,16 @@ RUN wget https://github.com/derailed/k9s/releases/download/v${VERSION_K9S}/k9s_L
     && tar -xvf k9s_Linux_amd64.tar.gz k9s \
     && mv k9s /usr/local/bin \
     && rm k9s_Linux_amd64.tar.gz
+# sofka (https://sofka.rs): Kubernetes TUI. The static musl build, checked against the release's SHA256SUMS.
+# uname -m (x86_64/aarch64) matches its asset naming, so this works for a future multi-arch build.
+RUN cd /tmp \
+    && SOFKA_TARBALL=sofka-v${VERSION_SOFKA}-$(uname -m)-unknown-linux-musl.tar.gz \
+    && curl -fsSLO https://github.com/nklmilojevic/sofka/releases/download/v${VERSION_SOFKA}/${SOFKA_TARBALL} \
+    && curl -fsSLO https://github.com/nklmilojevic/sofka/releases/download/v${VERSION_SOFKA}/SHA256SUMS \
+    && grep " ${SOFKA_TARBALL}\$" SHA256SUMS | sha256sum -c - \
+    && tar -xzf ${SOFKA_TARBALL} sofka \
+    && install -m 755 sofka /usr/local/bin/sofka \
+    && rm -f sofka ${SOFKA_TARBALL} SHA256SUMS
 RUN curl -Lo ./terraform-docs.tar.gz https://github.com/terraform-docs/terraform-docs/releases/download/v${VERSION_TERRAFORM_DOCS}/terraform-docs-v${VERSION_TERRAFORM_DOCS}-$(uname)-amd64.tar.gz \ 
     && tar -xzf terraform-docs.tar.gz \
     && chmod +x terraform-docs \ 
