@@ -156,45 +156,17 @@ GitHub is slow or down.
 
 ## `captain_utils`: upgrading a cluster
 
-`captain_utils` is the menu an operator drives a cluster upgrade from, run at the captain repo root. Its components
-are chosen in order:
+`captain_utils` is the menu an operator drives a cluster upgrade from, run at the captain repo root. It is the
+[GlueOps/captain-utils](https://github.com/GlueOps/captain-utils) binary: the Dockerfile installs the release pinned
+in `VERSION_CAPTAIN_UTILS` (checked against the release's `checksums.txt`) as `captain-utils`, and `captain_utils` is a
+symlink to it. Run with no arguments it opens the menu; with arguments it behaves as `captain-utils`
+(`captain-utils --help`). The usage, the `crds` flow and its safety contract, exit codes and the `-o json` output for
+scripts are documented in that repo's README. Run `crds` before ArgoCD.
 
-```
-captain_utils → crds              # the layer-0 CRD bundle (GlueOps/platform-crds)
-captain_utils → argocd
-captain_utils → crds              # again — see below
-captain_utils → glueops-platform
-```
-
-**`crds` runs before ArgoCD and again after it.** The bundle is the only installer of platform CRDs — no ArgoCD
-Application renders one — so the CRDs have to exist before ArgoCD is deployed. The second run recreates anything the
-argocd release removed on the way past (docs-argocd ≥ 0.20.0 drops the Gate CRD it used to own); on a cluster that is
-already past that, it reports no changes.
-
-The step applies with `kubectl apply --server-side --force-conflicts --field-manager=glueops-platform-crds` and
-nothing else. It never runs `kubectl replace` on a CRD: that is a whole-object PUT, and it erased `metadata.finalizers`
-on a CRD that was mid-deletion, destroying the type and orphaning every object of it.
-
-Before applying, it prints what the run will do — content changes, any ArgoCD tracking metadata it will strip, and
-whether anything is Terminating — then shows the diff and asks. Declining changes nothing.
-
-**It never writes without a yes.** When nothing differs it says so and offers a re-apply rather than doing one, so the
-second run above normally reports `in sync, nothing applied` and stops. Answering yes is still useful when there is
-tracking metadata to strip or field ownership to consolidate — neither of which a diff can show. Without a terminal it
-skips quietly and exits 0; `CRDS_AUTO_CONFIRM=yes` answers yes, as it does everywhere else.
-
-```
-crds check          # read-only: 0 in sync with the pinned bundle, 1 drift, 2 failure. Mutates nothing.
-```
-
-A cluster is on the bundle once its captain repo pins `platform_crds_version` in `VERSIONS/glueops.yaml`. Repos that
-predate the pin keep the legacy path, where the argocd step installs ArgoCD's own CRDs.
-
-The command lives at `.devcontainer/libexec/captain_utils/crds`, installed to `/usr/local/libexec/captain_utils/`
-and deliberately off the PATH; its file header carries the full usage and the contract it is held to. Tests:
-`hack/test-captain-utils.sh` (offline, seconds) and `CRDS_TEST_KIND=1 hack/test-captain-utils.sh` for the cluster
-test. (`hack/test.sh` runs every app's suite, including gluekube_ssh's, which requires python3, and the VM suite
-`hack/test-codespace-vm.sh` with `CODESPACE_VM_TEST_DOCKER=1`, which needs docker and the network.)
+To ship a new version, bump `VERSION_CAPTAIN_UTILS` in `.devcontainer/Dockerfile`. Its tests run in that repo; this
+repo has none for it. `hack/test.sh` runs the suites of the tools that live here, including gluekube_ssh's, which
+requires python3, and the VM suite `hack/test-codespace-vm.sh` with `CODESPACE_VM_TEST_DOCKER=1`, which needs docker
+and the network.
 
 ### Before an app chart bump: `app_chart_preflight`
 
