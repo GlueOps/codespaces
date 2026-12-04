@@ -39,7 +39,7 @@ ARG VERSION_HASHICORP_PACKER=1.16.2
 # renovate: datasource=github-tags depName=kubernetes-sigs/krew
 ARG VERSION_KREW=0.5.0
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
-ARG VERSION_CLAUDE_CODE=2.1.316
+ARG VERSION_CLAUDE_CODE=2.1.318
 # renovate: datasource=github-tags depName=cloudflare/cloudflared
 ARG VERSION_CLOUDFLARED=2026.10.7
 # renovate: datasource=github-tags depName=GlueOps/captain-utils
