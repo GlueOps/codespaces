@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.169.0](https://github.com/GlueOps/codespaces/compare/v0.168.0...v0.169.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* replace the bash captain_utils with the captain-utils Go binary ([#657](https://github.com/GlueOps/codespaces/issues/657))
+
+### Features
+
+* add sofka ([#661](https://github.com/GlueOps/codespaces/issues/661)) ([7692d0c](https://github.com/GlueOps/codespaces/commit/7692d0c9f79035358e422fb6a5e0a73e0f7b2af7))
+* replace the bash captain_utils with the captain-utils Go binary ([#657](https://github.com/GlueOps/codespaces/issues/657)) ([4d4b4ee](https://github.com/GlueOps/codespaces/commit/4d4b4ee3ddae5f7f06e69f93bc65fb4a5c179de8))
+
 ## [0.168.0](https://github.com/GlueOps/codespaces/compare/v0.167.0...v0.168.0) (2026-12-01)
 
 
