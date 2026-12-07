@@ -164,9 +164,19 @@ symlink to it. Run with no arguments it opens the menu; with arguments it behave
 scripts are documented in that repo's README. Run `crds` before ArgoCD.
 
 To ship a new version, bump `VERSION_CAPTAIN_UTILS` in `.devcontainer/Dockerfile`. Its tests run in that repo; this
-repo has none for it. `hack/test.sh` runs the suites of the tools that live here, including gluekube_ssh's, which
-requires python3, and the VM suite `hack/test-codespace-vm.sh` with `CODESPACE_VM_TEST_DOCKER=1`, which needs docker
-and the network.
+repo has none for it. `hack/test.sh` runs the suites of the tools that live here, including the VM suite
+`hack/test-codespace-vm.sh` with `CODESPACE_VM_TEST_DOCKER=1`, which needs docker and the network.
+
+### AutoGlue SSH and kubeconfig: `gluekube_ssh`
+
+[GlueOps/gluekube-ssh](https://github.com/GlueOps/gluekube-ssh) binary, installed like captain-utils: the Dockerfile
+pins the release in `VERSION_GLUEKUBE_SSH` (checked against `checksums.txt`) as `gluekube-ssh`, and `gluekube_ssh` is a
+symlink to it. Run with no arguments it opens the menu. The old flags still work
+(`gluekube_ssh --profile nonprod --cluster <fqdn> --kubectl`), as do the profiles in `~/.config/autoglue-ssh/config.json`
+that `cde-init` seeds. Commands, `-o json` output and exit codes are in that repo's README. Its tests run there.
+
+Behaviour changes from the bash tool: usage errors exit 2, your own ssh-agent is no longer wiped, a busy local port is
+freed only after a confirmation (or `--yes`), and the profile file is written with mode 0600.
 
 ### Before an app chart bump: `app_chart_preflight`
 

@@ -815,16 +815,22 @@ if [ -n "$GLUEOPS_CODESPACES_CONTAINER_TAG" ]; then
   sudo docker run --rm --entrypoint true -v codespace-home:/home/vscode -v codespace-nix:/nix \
       "ghcr.repo.gpkg.io/glueops/codespaces:$GLUEOPS_CODESPACES_CONTAINER_TAG"
 
-  # Pre-warm the Ansible shell image (used by gluekube_ssh --ansible) so the
+  # Pre-warm the Ansible shell image (used by gluekube_ssh ansible) so the
   # first use on a fresh VM doesn't pay a ~300MB pull. The digest-pinned
-  # reference lives in ONE place - the ANSIBLE_IMAGE= line of the gluekube_ssh
-  # tool inside the CDE image we just pulled - so extract it from there rather
-  # than duplicating the pin here. Best-effort on every path: an older CDE
-  # image without the pin, or a failed pull, just means gluekube_ssh pulls the
+  # reference lives in ONE place - the gluekube-ssh binary inside the CDE
+  # image we just pulled - so ask it rather than duplicating the pin here.
+  # Older CDE images carry the bash tool instead, which has the pin on an
+  # ANSIBLE_IMAGE= line: fall back to reading that. Best-effort on every path:
+  # an image without a pin, or a failed pull, just means gluekube_ssh pulls the
   # image on first use like it already handles.
   ANSIBLE_SHELL_IMAGE=$(sudo docker run --rm --entrypoint "" \
       "ghcr.repo.gpkg.io/glueops/codespaces:$GLUEOPS_CODESPACES_CONTAINER_TAG" \
-      sed -n 's/^ANSIBLE_IMAGE="\(.*\)"$/\1/p' /usr/local/bin/gluekube_ssh || true)
+      gluekube-ssh ansible image 2>/dev/null || true)
+  if [ -z "$ANSIBLE_SHELL_IMAGE" ]; then
+    ANSIBLE_SHELL_IMAGE=$(sudo docker run --rm --entrypoint "" \
+        "ghcr.repo.gpkg.io/glueops/codespaces:$GLUEOPS_CODESPACES_CONTAINER_TAG" \
+        sed -n 's/^ANSIBLE_IMAGE="\(.*\)"$/\1/p' /usr/local/bin/gluekube_ssh || true)
+  fi
   if [ -n "$ANSIBLE_SHELL_IMAGE" ]; then
     echo "Pre-warming Ansible shell image: $ANSIBLE_SHELL_IMAGE"
     sudo docker pull "$ANSIBLE_SHELL_IMAGE" || echo "WARNING: Ansible shell image pre-warm failed; it will be pulled on first use instead."
