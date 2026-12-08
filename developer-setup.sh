@@ -83,6 +83,19 @@ echo "$TTYD_SHA256  $ttyd_tmp" | sha256sum -c --quiet
 sudo install -m 0755 "$ttyd_tmp" /usr/local/bin/ttyd
 rm -f "$ttyd_tmp"
 
+### Install the OpenBao CLI (bao). The tarball rather than the .deb: only the binary is wanted, not the package's server
+### setup. Pinned by hand; keep it in step with VERSION_OPENBAO in .devcontainer/Dockerfile.
+OPENBAO_VERSION=2.7.3
+# The linux_amd64 tarball's line in the release's checksums.txt.
+OPENBAO_SHA256=131df9a21cf3dd2dff47107110b369c9974cbdaa482bcbc723b81b3403c68ecd
+OPENBAO_URL=https://github.com/openbao/openbao/releases/download/v$OPENBAO_VERSION/openbao_${OPENBAO_VERSION}_linux_amd64.tar.gz
+openbao_tmp="$(mktemp -d -p /tmp)"
+curl -fsSL --retry 5 --retry-all-errors --connect-timeout 10 "$OPENBAO_URL" -o "$openbao_tmp/openbao.tar.gz"
+echo "$OPENBAO_SHA256  $openbao_tmp/openbao.tar.gz" | sha256sum -c --quiet
+tar -xzf "$openbao_tmp/openbao.tar.gz" -C "$openbao_tmp" bao
+sudo install -m 0755 "$openbao_tmp/bao" /usr/local/bin/bao
+rm -rf "$openbao_tmp"
+
 ### Install host-metrics (GlueOps/host-metrics): the VM's metrics (README "VM metrics"). `fetch` installs only its
 ### pinned binaries and the `host-metrics` command; the Slack bot's cloud-init runs `host-metrics install` with the
 ### endpoint. Pinned by hand (AGENTS.md).

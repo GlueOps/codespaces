@@ -42,6 +42,8 @@ ARG VERSION_KREW=0.5.0
 ARG VERSION_CLAUDE_CODE=2.1.316
 # renovate: datasource=github-tags depName=cloudflare/cloudflared
 ARG VERSION_CLOUDFLARED=2026.10.7
+# renovate: datasource=github-releases depName=openbao/openbao
+ARG VERSION_OPENBAO=2.7.3
 # renovate: datasource=github-tags depName=GlueOps/captain-utils
 ARG VERSION_CAPTAIN_UTILS=1.0.0
 # One version for the code package, the CLI and the serve-web server baked below (it uses the CLI's commit).
@@ -156,6 +158,18 @@ RUN wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64
 # dpkg --print-architecture (amd64/arm64) matches cloudflared's asset naming, so this works for a future multi-arch build
 RUN curl -Lo /usr/local/bin/cloudflared https://github.com/cloudflare/cloudflared/releases/download/${VERSION_CLOUDFLARED}/cloudflared-linux-$(dpkg --print-architecture) \
     && chmod +x /usr/local/bin/cloudflared
+
+# OpenBao CLI (bao), checked against the release's checksums.txt. The tarball rather than the .deb: only the binary is
+# wanted, not the package's server setup.
+RUN cd /tmp \
+    && OPENBAO_TARBALL=openbao_${VERSION_OPENBAO}_linux_$(dpkg --print-architecture).tar.gz \
+    && curl -fsSLO https://github.com/openbao/openbao/releases/download/v${VERSION_OPENBAO}/${OPENBAO_TARBALL} \
+    && curl -fsSLO https://github.com/openbao/openbao/releases/download/v${VERSION_OPENBAO}/checksums.txt \
+    && grep " ${OPENBAO_TARBALL}\$" checksums.txt | sha256sum -c - \
+    && tar -xzf ${OPENBAO_TARBALL} bao \
+    && install -m 755 bao /usr/local/bin/bao \
+    && rm -f bao ${OPENBAO_TARBALL} checksums.txt \
+    && bao version
 
 # Install code tunnel so we can run outside of github codespaces easily
 RUN wget -qO- https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > packages.microsoft.gpg \
