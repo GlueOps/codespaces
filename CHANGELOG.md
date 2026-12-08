@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.170.0](https://github.com/GlueOps/codespaces/compare/v0.169.0...v0.170.0) (2026-12-08)
+
+
+### Features
+
+* add the OpenBao CLI to the codespace and the VM ([#667](https://github.com/GlueOps/codespaces/issues/667)) ([c5a4d0d](https://github.com/GlueOps/codespaces/commit/c5a4d0deb4254999ffd6871edcd0a1bc38857577))
+
+
+### Miscellaneous Chores
+
+* sync release-please manifest with v0.169.0 ([#664](https://github.com/GlueOps/codespaces/issues/664)) ([47e69e6](https://github.com/GlueOps/codespaces/commit/47e69e64f973d001552ce059fdc2245e6b8235a4))
+
 ## [0.169.0](https://github.com/GlueOps/codespaces/compare/v0.168.0...v0.169.0) (2026-12-04)
 
 
