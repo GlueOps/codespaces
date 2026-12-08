@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.170.1](https://github.com/GlueOps/codespaces/compare/v0.170.0...v0.170.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* hold pipx below 1.19.3 so the image builds ([#669](https://github.com/GlueOps/codespaces/issues/669)) ([df2cd46](https://github.com/GlueOps/codespaces/commit/df2cd46af6364f051fa9d00f6f4c8c40dd9e7f02))
+
+
+### Miscellaneous Chores
+
+* **main:** release 0.170.0 ([#668](https://github.com/GlueOps/codespaces/issues/668)) ([6259abe](https://github.com/GlueOps/codespaces/commit/6259abead4c47343619ba471daaceb7840bff11e))
+
 ## [0.170.0](https://github.com/GlueOps/codespaces/compare/v0.169.0...v0.170.0) (2026-12-08)
 
 
