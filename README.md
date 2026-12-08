@@ -40,6 +40,7 @@ a crash or an out-of-memory kill.
   keeps your dotfiles, logins and devbox packages. The image build fills them, so a new codespace starts quickly;
   after `dev reset` the first start copies them again and takes a few minutes. `/workspaces/glueops` is on the VM's
   disk. None of this survives deleting the VM: commit and push.
+- The OpenBao CLI (`bao`) is installed both on the VM and in the container.
 
 When the editor process restarts (after an OOM kill, for example), the browser tab says it can't reconnect: reload the
 page. Terminals and anything else running inside the container are gone after a restart.

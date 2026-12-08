@@ -58,6 +58,11 @@ ENV GIT_EDITOR vi
 # enable team of agents: https://code.claude.com/docs/en/agent-teams
 ENV CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1
 
+# The devcontainer "python" feature installs the latest pipx, and pipx 1.19.3 refuses the group-writable directories the
+# feature creates, which fails the build. Remove once it's fixed: https://github.com/pypa/pipx/issues/2714
+RUN echo 'pipx<1.19.3' > /etc/pip-constraints.txt \
+    && printf '[install]\nconstraint = /etc/pip-constraints.txt\n' > /etc/pip.conf
+
 COPY tools/ /etc/tools/
 
 # Install tools to /usr/local/bin
