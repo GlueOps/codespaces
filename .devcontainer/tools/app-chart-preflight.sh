@@ -5,7 +5,7 @@
 # target, through this cluster's own Argo CD (so no tenant repository is read), compares the pod templates and prints,
 # per ApplicationSet, whether the bump is safe: the command/args items that change (old and new value), render errors,
 # apps with no verdict, the pod-template diff and a verdict line. Read-only: it uses your kube context, writes nothing
-# to the cluster and sends nothing anywhere. Also reachable from captain_utils (GlueOps/captain-utils) → app_chart_preflight, which runs this command.
+# to the cluster and sends nothing anywhere. Also reachable from `captain-utils menu` (GlueOps/captain-utils) → app_chart_preflight, which runs this command.
 #
 # How: one `argocd admin dashboard` on 127.0.0.1 for the run (Argo CD's API with auth off, loopback only, using your
 # kube credentials), then `argocd app manifests` per app against it, a few apps at a time. Both sides are rendered

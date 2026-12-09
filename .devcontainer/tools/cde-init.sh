@@ -9,7 +9,7 @@
 #
 #   GITHUB_TOKEN                                      -> non-interactive `gh` auth + git creds
 #   GLUEOPS_CDE_CLONE_REPO                            -> clone into /workspaces/glueops/<repo>
-#   GLUEKUBE_SSH_AUTOGLUE_{PROD,NONPROD}_{URL,TOKEN}  -> seed gluekube_ssh (AutoGlue) profiles
+#   GLUEKUBE_SSH_AUTOGLUE_{PROD,NONPROD}_{URL,TOKEN}  -> seed gluekube-ssh (AutoGlue) profiles
 
 export GIT_TERMINAL_PROMPT=0   # never hang on a credential prompt (e.g. private repo, no token)
 
@@ -52,8 +52,8 @@ if [ -n "${GLUEOPS_CDE_CLONE_REPO:-}" ]; then
     fi
 fi
 
-# --- Seed gluekube_ssh AutoGlue profiles from env (token-gated, idempotent) ---
-# gluekube_ssh stores profiles in ~/.config/autoglue-ssh/config.json as
+# --- Seed gluekube-ssh AutoGlue profiles from env (token-gated, idempotent) ---
+# gluekube-ssh stores profiles in ~/.config/autoglue-ssh/config.json as
 # {name, api_key, api_endpoint}; it does not read env vars, so we seed the file here.
 autoglue_cfg="$HOME/.config/autoglue-ssh/config.json"
 seed_autoglue() {  # name url token
