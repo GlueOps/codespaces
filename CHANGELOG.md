@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.171.0](https://github.com/GlueOps/codespaces/compare/v0.170.1...v0.171.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* replace the bash gluekube_ssh with the gluekube-ssh Go binary ([#671](https://github.com/GlueOps/codespaces/issues/671))
+
+### Features
+
+* replace the bash gluekube_ssh with the gluekube-ssh Go binary ([#671](https://github.com/GlueOps/codespaces/issues/671)) ([e8cd054](https://github.com/GlueOps/codespaces/commit/e8cd054a2415d58eac6c9ab7d80e832dd4fe165b))
+
 ## [0.170.1](https://github.com/GlueOps/codespaces/compare/v0.170.0...v0.170.1) (2026-12-08)
 
 
