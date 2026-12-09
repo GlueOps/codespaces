@@ -18,11 +18,11 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   writes.
 - `qemu.pkr.hcl`, `os-setup-start.sh`, `os-setup-finish.sh`: the Packer VM image.
 - `hack/`: test runners (`hack/test.sh` runs them all) and `hack/vm-recovery-test.sh` (manual, against a real VM).
-- `captain_utils` is not in this repo: the Dockerfile installs the pinned GlueOps/captain-utils release
-  (`VERSION_CAPTAIN_UTILS`, verified against the release's `checksums.txt`) as `captain-utils`, with `captain_utils`
-  as a symlink. Its code, tests and docs live in that repo; bump the pin here to ship a new version.
-- `gluekube_ssh` is not in this repo either: the Dockerfile installs the pinned GlueOps/gluekube-ssh release
-  (`VERSION_GLUEKUBE_SSH`, verified against `checksums.txt`) as `gluekube-ssh`, with `gluekube_ssh` as a symlink.
+- `captain-utils` is not in this repo: the Dockerfile installs the pinned GlueOps/captain-utils release
+  (`VERSION_CAPTAIN_UTILS`, verified against the release's `checksums.txt`) as `captain-utils` (hyphen only: there is
+  no `captain_utils` symlink). Its code, tests and docs live in that repo; bump the pin here to ship a new version.
+- `gluekube-ssh` is not in this repo either: the Dockerfile installs the pinned GlueOps/gluekube-ssh release
+  (`VERSION_GLUEKUBE_SSH`, verified against `checksums.txt`) as `gluekube-ssh` (hyphen only, no `gluekube_ssh` symlink).
   Agents: run it with `-o json`, and pass `--yes` only after the user approves the action. `developer-setup.sh` asks
   it for the Ansible image to pre-warm (`gluekube-ssh ansible image`).
 - `tests/vm/`: behaviour tests and stubs for the VM scripts. App tests live under `.devcontainer/tests/<app>/`.

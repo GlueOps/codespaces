@@ -126,7 +126,7 @@ sudo /usr/local/bin/host-metrics install --url https://<endpoint>/v1/metrics --t
 
 When `codespace-ensure` creates or starts the container, it runs a one-time bootstrap (`cde-boot`) driven by the `CDE_SETUP_SCRIPT` environment variable (supplied by the Slack bot via `/etc/glueops/codespace.env`). The value selects what runs:
 
-- **unset / empty** (the default — the Slack bot leaves it commented out) — runs **`cde-init`**: authenticates GitHub from `GITHUB_TOKEN` (non-interactive; runs `gh auth setup-git` so `git`/private-repo clones work, and sets your git identity), clones `GLUEOPS_CDE_CLONE_REPO` into `/workspaces/glueops/<repo>` (public repos need no token), and seeds `gluekube_ssh` (AutoGlue) `prod`/`nonprod` profiles from `GLUEKUBE_SSH_AUTOGLUE_{PROD,NONPROD}_{URL,TOKEN}` — a profile is seeded only when **both** its URL and token are set.
+- **unset / empty** (the default — the Slack bot leaves it commented out) — runs **`cde-init`**: authenticates GitHub from `GITHUB_TOKEN` (non-interactive; runs `gh auth setup-git` so `git`/private-repo clones work, and sets your git identity), clones `GLUEOPS_CDE_CLONE_REPO` into `/workspaces/glueops/<repo>` (public repos need no token), and seeds `gluekube-ssh` (AutoGlue) `prod`/`nonprod` profiles from `GLUEKUBE_SSH_AUTOGLUE_{PROD,NONPROD}_{URL,TOKEN}` — a profile is seeded only when **both** its URL and token are set.
 - **a command** — e.g. `curl setup.example.com | zsh` runs instead of `cde-init`.
 - **`base64:<encoded>`** — a base64-encoded script, for complex/multi-line setup (`<your script> | base64 -w0`). A decode failure is refused (never runs a partial script).
 - **`true`** (or any no-op) — skip setup entirely.
@@ -154,25 +154,24 @@ GitHub is slow or down.
 - A `tofu` installed with devbox or nix comes first on `PATH` and skips the wrapper: providers still use `~/.tofurc`,
   but modules go direct.
 
-## `captain_utils`: upgrading a cluster
+## `captain-utils`: upgrading a cluster
 
-`captain_utils` is the menu an operator drives a cluster upgrade from, run at the captain repo root. It is the
+`captain-utils menu` is the menu an operator drives a cluster upgrade from, run at the captain repo root. It is the
 [GlueOps/captain-utils](https://github.com/GlueOps/captain-utils) binary: the Dockerfile installs the release pinned
-in `VERSION_CAPTAIN_UTILS` (checked against the release's `checksums.txt`) as `captain-utils`, and `captain_utils` is a
-symlink to it. Run with no arguments it opens the menu; with arguments it behaves as `captain-utils`
-(`captain-utils --help`). The usage, the `crds` flow and its safety contract, exit codes and the `-o json` output for
+in `VERSION_CAPTAIN_UTILS` (checked against the release's `checksums.txt`) as `captain-utils` (the old `captain_utils` name is gone: use the hyphen). With no arguments it prints the help;
+`captain-utils menu` opens the menu (`captain-utils --help` lists the commands). The usage, the `crds` flow and its safety contract, exit codes and the `-o json` output for
 scripts are documented in that repo's README. Run `crds` before ArgoCD.
 
 To ship a new version, bump `VERSION_CAPTAIN_UTILS` in `.devcontainer/Dockerfile`. Its tests run in that repo; this
 repo has none for it. `hack/test.sh` runs the suites of the tools that live here, including the VM suite
 `hack/test-codespace-vm.sh` with `CODESPACE_VM_TEST_DOCKER=1`, which needs docker and the network.
 
-### AutoGlue SSH and kubeconfig: `gluekube_ssh`
+### AutoGlue SSH and kubeconfig: `gluekube-ssh`
 
 [GlueOps/gluekube-ssh](https://github.com/GlueOps/gluekube-ssh) binary, installed like captain-utils: the Dockerfile
-pins the release in `VERSION_GLUEKUBE_SSH` (checked against `checksums.txt`) as `gluekube-ssh`, and `gluekube_ssh` is a
-symlink to it. Run with no arguments it opens the menu. The old flags still work
-(`gluekube_ssh --profile nonprod --cluster <fqdn> --kubectl`), as do the profiles in `~/.config/autoglue-ssh/config.json`
+pins the release in `VERSION_GLUEKUBE_SSH` (checked against `checksums.txt`) as `gluekube-ssh` (the old `gluekube_ssh` name is gone: use
+the hyphen). `gluekube-ssh menu` opens the menu. The old flags still work
+(`gluekube-ssh --profile nonprod --cluster <fqdn> --kubectl`), as do the profiles in `~/.config/autoglue-ssh/config.json`
 that `cde-init` seeds. Commands, `-o json` output and exit codes are in that repo's README. Its tests run there.
 
 Behaviour changes from the bash tool: usage errors exit 2, your own ssh-agent is no longer wiped, a busy local port is
@@ -184,7 +183,7 @@ App chart bumps are done by hand, one captain at a time, by editing an Applicati
 `manifests/manifest.yaml`. Before that edit, run the preflight:
 
 ```
-captain_utils → app_chart_preflight       # asks for the target, then "all" or one ApplicationSet
+captain-utils menu → app_chart_preflight  # asks for the target, then "all" or one ApplicationSet
 app-chart-preflight --target 0.18.0       # the same, directly; --help lists the flags
 ```
 

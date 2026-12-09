@@ -74,9 +74,9 @@ RUN for file in /etc/tools/*; do \
 # Internal helpers that must stay OFF the PATH (the real tofu binary, behind tools/tofu.sh)
 RUN mkdir -p /usr/local/libexec && chmod a+rX /usr/local/libexec
 
-# captain_utils is the GlueOps/captain-utils binary (a Go port of the old bash menu and crds command). Run as
-# `captain_utils` with no arguments it opens the menu, so the old name is a symlink. The tarball is checked against the
-# release's checksums.txt. dpkg --print-architecture (amd64/arm64) matches the asset names.
+# captain-utils is the GlueOps/captain-utils binary (a Go port of the old bash menu and crds command); `captain-utils
+# menu` opens the menu. The tarball is checked against the release's checksums.txt. dpkg --print-architecture
+# (amd64/arm64) matches the asset names.
 RUN set -eux; \
     arch="$(dpkg --print-architecture)"; \
     base="https://github.com/GlueOps/captain-utils/releases/download/v${VERSION_CAPTAIN_UTILS}"; \
@@ -88,13 +88,12 @@ RUN set -eux; \
     grep -F " ${asset}" checksums.txt | sha256sum -c -; \
     tar -xzf "${asset}"; \
     install -m 755 "captain-utils_v${VERSION_CAPTAIN_UTILS}_linux_${arch}/captain-utils" /usr/local/bin/captain-utils; \
-    ln -s captain-utils /usr/local/bin/captain_utils; \
     cd /; rm -rf "$d"; \
     captain-utils --version
 
-# gluekube_ssh is the GlueOps/gluekube-ssh binary (a Go port of the old bash tool; its ansible-shell bootstrap is built
-# in). Run as `gluekube_ssh` with no arguments it opens the menu, so the old name is a symlink. Checked against the
-# release's checksums.txt, like captain-utils above.
+# gluekube-ssh is the GlueOps/gluekube-ssh binary (a Go port of the old bash gluekube_ssh tool; its ansible-shell
+# bootstrap is built in); `gluekube-ssh menu` opens the menu. Checked against the release's checksums.txt, like
+# captain-utils above.
 RUN set -eux; \
     arch="$(dpkg --print-architecture)"; \
     base="https://github.com/GlueOps/gluekube-ssh/releases/download/v${VERSION_GLUEKUBE_SSH}"; \
@@ -106,7 +105,6 @@ RUN set -eux; \
     grep -F " ${asset}" checksums.txt | sha256sum -c -; \
     tar -xzf "${asset}"; \
     install -m 755 "gluekube-ssh_v${VERSION_GLUEKUBE_SSH}_linux_${arch}/gluekube-ssh" /usr/local/bin/gluekube-ssh; \
-    ln -s gluekube-ssh /usr/local/bin/gluekube_ssh; \
     cd /; rm -rf "$d"; \
     gluekube-ssh --version
     
