@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.171.1](https://github.com/GlueOps/codespaces/compare/v0.171.0...v0.171.1) (2026-12-19)
+
+
+### Dependencies
+
+* update dependency opentofu/opentofu to v1.12.14 ([#666](https://github.com/GlueOps/codespaces/issues/666)) ([ed5ee5a](https://github.com/GlueOps/codespaces/commit/ed5ee5ac9e36a1a55d58aa6438d67e0f4b89b4c0))
+
 ## [0.171.0](https://github.com/GlueOps/codespaces/compare/v0.170.1...v0.171.0) (2026-12-09)
 
 
