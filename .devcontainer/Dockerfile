@@ -50,7 +50,7 @@ ARG VERSION_CAPTAIN_UTILS=1.0.0
 ARG VERSION_GLUEKUBE_SSH=1.0.0
 # One version for the code package, the CLI and the serve-web server baked below (it uses the CLI's commit).
 # renovate: datasource=github-tags depName=microsoft/vscode
-ARG VERSION_VSCODE=1.145.3
+ARG VERSION_VSCODE=1.146.0
 
 # https://developer.hashicorp.com/vault/docs/commands#vault_skip_verify
 # https://github.com/GlueOps/terraform-module-kubernetes-hashicorp-vault-configuration/wiki
