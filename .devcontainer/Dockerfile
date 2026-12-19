@@ -41,7 +41,7 @@ ARG VERSION_KREW=0.5.0
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
 ARG VERSION_CLAUDE_CODE=2.1.316
 # renovate: datasource=github-tags depName=cloudflare/cloudflared
-ARG VERSION_CLOUDFLARED=2026.10.7
+ARG VERSION_CLOUDFLARED=2026.11.1
 # renovate: datasource=github-releases depName=openbao/openbao
 ARG VERSION_OPENBAO=2.7.3
 # renovate: datasource=github-tags depName=GlueOps/captain-utils
