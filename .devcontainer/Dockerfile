@@ -23,7 +23,7 @@ ARG VERSION_K9S=0.51.0
 # renovate: datasource=github-releases depName=nklmilojevic/sofka
 ARG VERSION_SOFKA=0.41.0
 # renovate: datasource=github-tags depName=terraform-docs/terraform-docs
-ARG VERSION_TERRAFORM_DOCS=0.24.0
+ARG VERSION_TERRAFORM_DOCS=0.25.1
 # renovate: datasource=github-tags depName=doitintl/kube-no-trouble
 ARG VERSION_KUBENT=0.7.3
 # renovate: datasource=github-tags depName=databus23/helm-diff
