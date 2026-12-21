@@ -178,6 +178,22 @@ that `cde-init` seeds. Commands, `-o json` output and exit codes are in that rep
 Behaviour changes from the bash tool: usage errors exit 2, your own ssh-agent is no longer wiped, a busy local port is
 freed only after a confirmation (or `--yes`), and the profile file is written with mode 0600.
 
+#### k9s on a GlueKube cluster: `gluekube-k9s`
+
+```
+gluekube-k9s --profile nonprod --cluster nonprod.foobar.onglueops.com   # --help lists the flags
+```
+
+Opens a tmux session `gk-<cluster>` with two windows: `port-forward` runs `gluekube-ssh kubectl <cluster>` (fresh
+kubeconfig plus the localhost:6443 forward) and `k9s` (focused) starts k9s once the API answers through it. Any question
+gluekube-ssh asks shows in the `port-forward` window. A dropped tunnel is reconnected with `gluekube-ssh port-forward`
+(up to 10 tries in a row); Ctrl+C there stops the forward and leaves its status on screen. Closing the session closes
+the forward. Running it again attaches to the existing session (and brings k9s back if you quit it).
+
+It is meant for a codespace dedicated to one cluster: the kubeconfig (`$KUBECONFIG`, else `~/.kube/config`) is
+replaced with the cluster's, and it refuses to start if the local port is already taken (`--port` picks another).
+The script is `.devcontainer/tools/gluekube-k9s.sh`; it has no test suite.
+
 ### Before an app chart bump: `app_chart_preflight`
 
 App chart bumps are done by hand, one captain at a time, by editing an ApplicationSet's chart `targetRevision` in
