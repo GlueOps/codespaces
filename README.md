@@ -184,15 +184,21 @@ freed only after a confirmation (or `--yes`), and the profile file is written wi
 gluekube-k9s --profile nonprod --cluster nonprod.foobar.onglueops.com   # --help lists the flags
 ```
 
-Opens a tmux session `gk-<cluster>` with two windows: `port-forward` runs `gluekube-ssh kubectl <cluster>` (fresh
-kubeconfig plus the localhost:6443 forward) and `k9s` (focused) starts k9s once the API answers through it. Any question
-gluekube-ssh asks shows in the `port-forward` window. A dropped tunnel is reconnected with `gluekube-ssh port-forward`
-(up to 10 tries in a row); Ctrl+C there stops the forward and leaves its status on screen. Closing the session closes
-the forward. Running it again attaches to the existing session (and brings k9s back if you quit it).
+Opens a tmux session named `gk-` plus the cluster with dots as dashes (`gk-nonprod-foobar-onglueops-com`; `-s` sets
+another) with two windows: `port-forward` runs `gluekube-ssh kubectl <cluster>` (fresh kubeconfig plus the
+localhost:6443 forward) and `k9s` (focused) starts k9s once the API answers through it. Any question gluekube-ssh asks
+shows in the `port-forward` window. A dropped tunnel is reconnected with `gluekube-ssh port-forward` (up to 10 tries in
+a row); Ctrl+C there stops the forward and leaves its status on screen. Closing the session closes the forward and
+moves you to your other tmux session, if you have one, instead of leaving tmux.
 
-It is meant for a codespace dedicated to one cluster: the kubeconfig (`$KUBECONFIG`, else `~/.kube/config`) is
-replaced with the cluster's, and it refuses to start if the local port is already taken (`--port` picks another).
-The script is `.devcontainer/tools/gluekube-k9s.sh`; it has no test suite.
+Running it again for the same cluster attaches to its session, with the flags it was started with (new ones are
+ignored), and brings back the window you closed: k9s, or the whole session if the forward was closed.
+
+One cluster per codespace: the kubeconfig (`$KUBECONFIG`, else `~/.kube/config`) is replaced with the cluster's, so a
+session for another cluster is refused until you close the first one. It also refuses a local port that's already taken
+(`--port` picks another; `GLUEKUBE_PORT` and `GLUEKUBE_WAIT_TIMEOUT` set the defaults). The script is
+`.devcontainer/tools/gluekube-k9s.sh`; `hack/test-gluekube-k9s.sh` runs its tests (stub gluekube-ssh, k9s and kubectl on
+a private tmux server; needs tmux and python3).
 
 ### Before an app chart bump: `app_chart_preflight`
 
