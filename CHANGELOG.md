@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.172.0](https://github.com/GlueOps/codespaces/compare/v0.171.1...v0.172.0) (2026-12-22)
+
+
+### Features
+
+* add gluekube-k9s, a tmux session with the gluekube-ssh forward and k9s ([#726](https://github.com/GlueOps/codespaces/issues/726)) ([7536876](https://github.com/GlueOps/codespaces/commit/7536876f3045260b0ba8ef70f7ea9b7b78d88394))
+
 ## [0.171.1](https://github.com/GlueOps/codespaces/compare/v0.171.0...v0.171.1) (2026-12-19)
 
 
