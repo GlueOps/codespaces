@@ -1,0 +1,24 @@
+name: gluekube-k9s tests
+on:
+  pull_request:
+    paths:
+      - '.devcontainer/tools/gluekube-k9s.sh'
+      - '.devcontainer/tests/gluekube-k9s/**'
+      - 'hack/test-gluekube-k9s.sh'
+      - 'hack/test.sh'
+      - '.github/workflows/gluekube-k9s-tests.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Install tmux and shellcheck
+        run: sudo apt-get update -q && sudo apt-get install -y -q tmux shellcheck
+      - name: hack/test-gluekube-k9s.sh
+        run: ./hack/test-gluekube-k9s.sh

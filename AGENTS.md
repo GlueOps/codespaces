@@ -26,6 +26,8 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   Agents: run it with `-o json`, and pass `--yes` only after the user approves the action. `developer-setup.sh` asks
   it for the Ansible image to pre-warm (`gluekube-ssh ansible image`).
 - `tests/vm/`: behaviour tests and stubs for the VM scripts. App tests live under `.devcontainer/tests/<app>/`.
+- `.devcontainer/tools/gluekube-k9s.sh`: a tmux session with the `gluekube-ssh kubectl` forward and k9s (README
+  "k9s on a GlueKube cluster"). It drives gluekube-ssh's text mode in a window, so it doesn't use `-o json`.
 
 ## Build and test (in Docker)
 
@@ -33,6 +35,8 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   network: it downloads the pinned host-metrics `install.sh`, checks its sha256 and runs its `fetch`).
 - `hack/test-app-chart-preflight.sh`: `app-chart-preflight` against stubbed `kubectl` and `argocd`, no cluster. Runs
   on the host and needs bash, jq, yq (mikefarah v4), python3 (the stub Argo CD server), curl, diff and timeout.
+- `hack/test-gluekube-k9s.sh`: `gluekube-k9s` against stubbed `gluekube-ssh`, `k9s` and `kubectl` on a private tmux
+  server, no cluster. Runs on the host and needs tmux and python3 (the stub forward).
 - `hack/test.sh`: all of the above (`CODESPACE_VM_TEST_DOCKER=1` to include the VM suite).
 - Each suite has its own workflow under `.github/workflows/` with path triggers.
 
@@ -125,7 +129,15 @@ Settled; reviewers shouldn't re-raise these.
   migrated. A VM created from a new image by an old Slack bot is fixed by hand (README "VM metrics").
 - `dev status`'s `vm metrics` row reads only local state (the settings file and the two units), never the endpoint:
   status runs up to once a second. `sudo host-metrics status` is the hint for more.
+- `gluekube-k9s` is one cluster per codespace: it writes the cluster's kubeconfig over `$KUBECONFIG`/`~/.kube/config`
+  (no per-session kubeconfig) and refuses a session for a second cluster. It runs `gluekube-ssh` in the foreground in
+  its window, not `--detach`: closing the window hangs up the forward, and gluekube-ssh's questions are answered there.
 - Accepted edge cases, not fixed:
+  - gluekube-k9s: a first forward that fails right after the kubeconfig is written is retried 10 times (~70s).
+  - gluekube-k9s: killing the `port-forward` window before the forward is up leaves the k9s window waiting until its
+    timeout.
+  - gluekube-k9s: a port held only on `[::1]` gets past the busy-port check; gluekube-ssh then asks in its window.
+  - gluekube-k9s: re-running for an open cluster with other flags attaches and ignores them (it says so).
   - A tmux server started in the VM shell outlives ttyd (`KillMode=process`), so systemd may report left-over processes
     in the unit.
   - After the shell token changes, ttyd keeps the old password until it restarts.
