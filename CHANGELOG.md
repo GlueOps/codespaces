@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.173.0](https://github.com/GlueOps/codespaces/compare/v0.172.0...v0.173.0) (2026-12-23)
+
+
+### Features
+
+* publish a slim image for captain upgrades ([#733](https://github.com/GlueOps/codespaces/issues/733)) ([d5f1aae](https://github.com/GlueOps/codespaces/commit/d5f1aaebdbcea8ca2996365f4509c8475a9561b8))
+
 ## [0.172.0](https://github.com/GlueOps/codespaces/compare/v0.171.1...v0.172.0) (2026-12-22)
 
 
