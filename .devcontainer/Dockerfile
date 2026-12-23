@@ -44,6 +44,8 @@ ARG VERSION_CLAUDE_CODE=2.1.316
 ARG VERSION_CLOUDFLARED=2026.10.7
 # renovate: datasource=github-releases depName=openbao/openbao
 ARG VERSION_OPENBAO=2.7.3
+# renovate: datasource=github-releases depName=mikefarah/yq
+ARG VERSION_YQ=4.55.1
 # renovate: datasource=github-tags depName=GlueOps/captain-utils
 ARG VERSION_CAPTAIN_UTILS=1.0.0
 # renovate: datasource=github-tags depName=GlueOps/gluekube-ssh
@@ -174,8 +176,12 @@ RUN wget "https://releases.hashicorp.com/packer/${VERSION_HASHICORP_PACKER}/pack
     && rm packer_${VERSION_HASHICORP_PACKER}_linux_amd64.zip \
     && rm LICENSE.txt
 
-RUN wget https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/local/bin/yq &&\
-    sudo chmod +x /usr/local/bin/yq
+RUN cd /tmp \
+    && curl -fsSLO https://github.com/mikefarah/yq/releases/download/v${VERSION_YQ}/yq_linux_amd64 \
+    && curl -fsSLO https://github.com/mikefarah/yq/releases/download/v${VERSION_YQ}/checksums-bsd \
+    && grep -F 'SHA256 (yq_linux_amd64)' checksums-bsd | sha256sum -c - \
+    && install -m 755 yq_linux_amd64 /usr/local/bin/yq \
+    && rm -f yq_linux_amd64 checksums-bsd
 
 # dpkg --print-architecture (amd64/arm64) matches cloudflared's asset naming, so this works for a future multi-arch build
 RUN curl -Lo /usr/local/bin/cloudflared https://github.com/cloudflare/cloudflared/releases/download/${VERSION_CLOUDFLARED}/cloudflared-linux-$(dpkg --print-architecture) \

@@ -5,6 +5,7 @@
 #   hack/test-gluekube-k9s.sh        (gluekube-k9s)
 #   hack/test-codespace-vm.sh    (developer-setup.sh's VM scripts and units; needs docker and the
 #                                 network, so here it only runs with CODESPACE_VM_TEST_DOCKER=1)
+# Not run here: hack/test-slim-image.sh (the slim image; needs docker and a full image to copy from).
 set -e -u -o pipefail
 cd "$(dirname "$0")"
 bash -n test.sh

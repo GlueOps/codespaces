@@ -9,6 +9,8 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   (`cde-boot`, `cde-init`, `cde-trust-serve-web`, ...), including the `tofu` wrapper
   (`tools/tofu.sh`; the real binary is `/usr/local/libexec/tofu`). `.devcontainer/misc-configs/tofurc` becomes
   `~/.tofurc` (README "OpenTofu mirror").
+- `.devcontainer/Dockerfile.slim`: the `<tag>-slim` image, only the tools GlueOps/github-actions-captain-upgrade needs,
+  copied from the full image of the same release (README "The slim image").
 - `developer-setup.sh`: VM setup, run at golden-image build (Packer) and by the break-glass `curl setup.glueops.dev |
   bash`. It embeds the VM's scripts and systemd units as heredocs, so it must stay a single self-contained file:
   `codespace-ensure`, `codespace-tunnel`, `codespace-ttyd`, `dev`, `/usr/local/lib/codespace/common.sh`, and the
@@ -17,7 +19,7 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   metrics). README "The codespace VM" explains them, and its "Browser shells" section has the files the Slack bot
   writes.
 - `qemu.pkr.hcl`, `os-setup-start.sh`, `os-setup-finish.sh`: the Packer VM image.
-- `hack/`: test runners (`hack/test.sh` runs them all) and `hack/vm-recovery-test.sh` (manual, against a real VM).
+- `hack/`: test runners (`hack/test.sh` runs them all except the slim image) and `hack/vm-recovery-test.sh` (manual, against a real VM).
 - `captain-utils` is not in this repo: the Dockerfile installs the pinned GlueOps/captain-utils release
   (`VERSION_CAPTAIN_UTILS`, verified against the release's `checksums.txt`) as `captain-utils` (hyphen only: there is
   no `captain_utils` symlink). Its code, tests and docs live in that repo; bump the pin here to ship a new version.
@@ -37,7 +39,9 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   on the host and needs bash, jq, yq (mikefarah v4), python3 (the stub Argo CD server), curl, diff and timeout.
 - `hack/test-gluekube-k9s.sh`: `gluekube-k9s` against stubbed `gluekube-ssh`, `k9s` and `kubectl` on a private tmux
   server, no cluster. Runs on the host and needs tmux and python3 (the stub forward).
-- `hack/test.sh`: all of the above (`CODESPACE_VM_TEST_DOCKER=1` to include the VM suite).
+- `hack/test-slim-image.sh <full image> <slim image to tag>`: builds the slim image and smoke-tests it. Needs docker and
+  a full image (e.g. `ghcr.io/glueops/codespaces:latest`), so `hack/test.sh` doesn't run it.
+- `hack/test.sh`: all of the above except the slim image (`CODESPACE_VM_TEST_DOCKER=1` to include the VM suite).
 - Each suite has its own workflow under `.github/workflows/` with path triggers.
 
 ## Rules
@@ -132,6 +136,8 @@ Settled; reviewers shouldn't re-raise these.
 - `gluekube-k9s` is one cluster per codespace: it writes the cluster's kubeconfig over `$KUBECONFIG`/`~/.kube/config`
   (no per-session kubeconfig) and refuses a session for a second cluster. It runs `gluekube-ssh` in the foreground in
   its window, not `--detach`: closing the window hangs up the forward, and gluekube-ssh's questions are answered there.
+- The slim image is a tag suffix (`<tag>-slim`), not a package of its own, and there's no `latest-slim`: its one user pins
+  a release. It runs as root, as the full image does there. If its job fails, the VM image build waits for a re-run.
 - Accepted edge cases, not fixed:
   - gluekube-k9s: a first forward that fails right after the kubeconfig is written is retried 10 times (~70s).
   - gluekube-k9s: killing the `port-forward` window before the forward is up leaves the k9s window waiting until its

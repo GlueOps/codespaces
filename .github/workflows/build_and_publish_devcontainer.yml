@@ -6,9 +6,15 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.vars.outputs.image }}
     steps:
       - name: Debug Print Ref Info
         run: |
@@ -38,6 +44,7 @@ jobs:
         run: |
           echo "short_sha=${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
           echo "build_timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")" >> $GITHUB_OUTPUT
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER_PART_SLUG}/${GITHUB_REPOSITORY_NAME_PART_SLUG}:${GITHUB_REF_SLUG}" >> $GITHUB_OUTPUT
 
       - name: Build and run dev container task
         uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca # v0.3
@@ -51,3 +58,26 @@ jobs:
           SHORT_SHA: "${{ steps.vars.outputs.short_sha }}"
           BUILD_TIMESTAMP: "${{ steps.vars.outputs.build_timestamp }}"
           GIT_REF: "${{ github.ref_name }}"
+
+  # Its own job: devcontainers/ci pushes the full image only when the build job ends. If this fails, the full image is
+  # out but the VM image build waits; "Re-run failed jobs" repeats only this job.
+  slim:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Log in to Docker Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build, smoke-test and push the slim image
+        env:
+          IMAGE: ${{ needs.build.outputs.image }}
+        run: |
+          ./hack/test-slim-image.sh "$IMAGE" "$IMAGE-slim"
+          docker push "$IMAGE-slim"

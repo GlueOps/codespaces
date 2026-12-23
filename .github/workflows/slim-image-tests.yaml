@@ -1,0 +1,21 @@
+name: slim image tests
+on:
+  pull_request:
+    paths:
+      - '.devcontainer/Dockerfile.slim'
+      - 'hack/test-slim-image.sh'
+      - '.github/workflows/slim-image-tests.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # PRs don't build the full image, so this uses the last published one
+      - name: hack/test-slim-image.sh
+        run: ./hack/test-slim-image.sh ghcr.io/glueops/codespaces:latest codespaces:slim-test
