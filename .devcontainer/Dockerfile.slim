@@ -5,7 +5,8 @@
 ARG CODESPACES_IMAGE
 FROM ${CODESPACES_IMAGE} AS codespaces
 
-FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+# The full image's Ubuntu release, so ssh is the same version: upgrade both together
+FROM ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates openssh-client \
     && rm -rf /var/lib/apt/lists/*
