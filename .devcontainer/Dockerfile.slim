@@ -1,4 +1,4 @@
-# ghcr.io/glueops/codespaces:<tag>-slim: only what GlueOps/github-actions-captain-upgrade runs; not a codespace.
+# ghcr.io/glueops/codespaces:<tag>-slim: only what GlueOps/github-actions-captain-upgrade needs; not a codespace.
 # The tools are copied from the full image of the same release, so their versions are pinned only in ./Dockerfile.
 # To add a tool: copy it here if it's a static binary, else install it with apt, and add it to hack/test-slim-image.sh.
 # The PR check copies from the last published full image, so it fails on a tool that is new there too, until the release.
@@ -16,6 +16,9 @@ COPY --from=codespaces --chown=0:0 \
     /usr/local/bin/kubectl \
     /usr/local/bin/yq \
     /usr/local/bin/
+# The AWS CLI is for captain-upgrade's planned aws-eks connection; nothing runs it yet
+COPY --from=codespaces --chown=0:0 /usr/local/aws-cli /usr/local/aws-cli
+RUN ln -s /usr/local/aws-cli/v2/current/bin/aws /usr/local/bin/aws
 COPY --from=codespaces --chown=0:0 /home/vscode/.config/helm/repositories.yaml /home/vscode/.config/helm/repositories.yaml
 # The full image's home, where captain-utils and helm look for repositories.yaml
 ENV HOME=/home/vscode

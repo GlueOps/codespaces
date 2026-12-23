@@ -9,7 +9,7 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   (`cde-boot`, `cde-init`, `cde-trust-serve-web`, ...), including the `tofu` wrapper
   (`tools/tofu.sh`; the real binary is `/usr/local/libexec/tofu`). `.devcontainer/misc-configs/tofurc` becomes
   `~/.tofurc` (README "OpenTofu mirror").
-- `.devcontainer/Dockerfile.slim`: the `<tag>-slim` image, only the tools GlueOps/github-actions-captain-upgrade runs,
+- `.devcontainer/Dockerfile.slim`: the `<tag>-slim` image, only the tools GlueOps/github-actions-captain-upgrade needs,
   copied from the full image of the same release (README "The slim image").
 - `developer-setup.sh`: VM setup, run at golden-image build (Packer) and by the break-glass `curl setup.glueops.dev |
   bash`. It embeds the VM's scripts and systemd units as heredocs, so it must stay a single self-contained file:

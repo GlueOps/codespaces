@@ -236,9 +236,9 @@ exit code is 0 for safe to bump, 1 for a diff or error and 2 for no verdict. Tes
 
 ## The slim image
 
-Every release also publishes `ghcr.io/glueops/codespaces:<tag>-slim` (~100 MB to pull instead of ~2.7 GB). It holds only what
-[GlueOps/github-actions-captain-upgrade](https://github.com/GlueOps/github-actions-captain-upgrade) runs: `captain-utils`,
-`gluekube-ssh`, `kubectl`, `helm`, `yq` and an ssh client. It isn't a codespace. The tools are copied from that release's
+Every release also publishes `ghcr.io/glueops/codespaces:<tag>-slim` (~180 MB to pull instead of ~2.7 GB). It holds only what
+[GlueOps/github-actions-captain-upgrade](https://github.com/GlueOps/github-actions-captain-upgrade) needs: `captain-utils`,
+`gluekube-ssh`, `kubectl`, `helm`, `yq`, an ssh client and the AWS CLI (for its planned EKS support). It isn't a codespace. The tools are copied from that release's
 full image, so a version bump in `.devcontainer/Dockerfile` reaches both; `.devcontainer/Dockerfile.slim` lists them.
 
 The `slim` job of the publish workflow builds it once the full image is pushed. If only that job fails, use "Re-run failed

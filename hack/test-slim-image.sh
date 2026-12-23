@@ -13,6 +13,9 @@ docker build --build-arg CODESPACES_IMAGE="$full" -t "$slim" - < .devcontainer/D
 echo "== smoke test"
 # Started the way captain-upgrade starts it
 docker run --rm --init --entrypoint bash -e HOME=/home/vscode "$slim" -euxo pipefail -c '
+    aws --version
+    # Signs a token locally: fake credentials, no network
+    AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x aws eks get-token --region us-east-1 --cluster-name x >/dev/null
     captain-utils --version
     gluekube-ssh --version
     helm version --short
