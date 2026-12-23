@@ -234,6 +234,18 @@ exit code is 0 for safe to bump, 1 for a diff or error and 2 for no verdict. Tes
 **Note:** Due to the connection between the packer workflows and the Docker build/publish workflow, it's not possible to cut a release from any branch other than `main`. Some limitations in GitHub prevent the actions checkout step in the packer workflows from accurately determining the parent commit SHA, which defaults to `main`. Therefore, if you're testing changes outside of the Dockerfile, this method may not provide accurate results. One potential solution is to combine all the workflows, but this would result in a runtime of an hour or more.
 
 
+## The slim image
+
+Every release also publishes `ghcr.io/glueops/codespaces:<tag>-slim` (~100 MB to pull instead of ~2.7 GB). It holds only what
+[GlueOps/github-actions-captain-upgrade](https://github.com/GlueOps/github-actions-captain-upgrade) runs: `captain-utils`,
+`gluekube-ssh`, `kubectl`, `helm`, `yq` and an ssh client. It isn't a codespace. The tools are copied from that release's
+full image, so a version bump in `.devcontainer/Dockerfile` reaches both; `.devcontainer/Dockerfile.slim` lists them.
+
+The `slim` job of the publish workflow builds it once the full image is pushed. If only that job fails, use "Re-run failed
+jobs". If `Dockerfile.slim` itself is broken, fix it and release a patch. Test it with
+`hack/test-slim-image.sh ghcr.io/glueops/codespaces:latest codespaces:slim-test`.
+
+
 # QA / Testing:
 
 To test a `pre-release` you will first to do the following:
