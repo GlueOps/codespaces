@@ -41,6 +41,8 @@ a crash or an out-of-memory kill.
   after `dev reset` the first start copies them again and takes a few minutes. `/workspaces/glueops` is on the VM's
   disk. None of this survives deleting the VM: commit and push.
 - The OpenBao CLI (`bao`) is installed both on the VM and in the container.
+- The VM has GlueKube's kernel tuning (modules and sysctls, set in `developer-setup.sh`), because k3d nodes share its
+  kernel. A VM made from an older image needs a new codespace to get it.
 
 When the editor process restarts (after an OOM kill, for example), the browser tab says it can't reconnect: reload the
 page. Terminals and anything else running inside the container are gone after a restart.
@@ -199,6 +201,16 @@ session for another cluster is refused until you close the first one. It also re
 (`--port` picks another; `GLUEKUBE_PORT` and `GLUEKUBE_WAIT_TIMEOUT` set the defaults). The script is
 `.devcontainer/tools/gluekube-k9s.sh`; `hack/test-gluekube-k9s.sh` runs its tests (stub gluekube-ssh, k9s and kubectl on
 a private tmux server; needs tmux and python3).
+
+### Defragment a k3d cluster's etcd: `k3d-etcd-defrag`
+
+```
+k3d-etcd-defrag            # the `captain` cluster; pass a name for another one
+```
+
+Clusters from [GlueOps/k3d](https://github.com/GlueOps/k3d) run k3s with one embedded etcd. This defragments it and prints
+its size before and after. The API stops answering while it runs, usually well under a second. etcd only gives back space
+that has been compacted, which Kubernetes does every 5 minutes, so wait a few minutes after deleting a lot.
 
 ### Before an app chart bump: `app_chart_preflight`
 

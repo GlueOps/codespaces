@@ -27,6 +27,8 @@ apt-get install -y -qq --no-install-recommends systemd cloud-init sudo jq bsduti
 
 # delimiter -> installed path, as developer-setup.sh writes them
 files=(
+    CODESPACE_MODULES_EOF:/etc/modules-load.d/glueops-codespaces.conf
+    CODESPACE_SYSCTL_EOF:/etc/sysctl.d/99-glueops-codespaces.conf
     CODESPACE_COMMON_EOF:/usr/local/lib/codespace/common.sh
     CODESPACE_ENSURE_EOF:/usr/local/bin/codespace-ensure
     CODESPACE_TUNNEL_EOF:/usr/local/bin/codespace-tunnel

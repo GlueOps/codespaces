@@ -35,8 +35,40 @@ printf '[general]\nblacklist =\n' | sudo tee /etc/qemu/qemu-ga.conf
 sudo groupadd -f docker
 sudo usermod -aG docker vscode
 # Debian 13 (trixie) systemd-sysctl no longer reads /etc/sysctl.conf; use /etc/sysctl.d/.
-echo 'fs.inotify.max_user_instances=1024' | sudo tee /etc/sysctl.d/99-glueops-codespaces.conf
-echo 1024 | sudo tee /proc/sys/fs/inotify/max_user_instances
+# k3d nodes are containers on this VM's kernel, so GlueKube's node tuning
+# (ansible/roles/common/tasks/kernel-tuning.yaml) goes here; keep the two in step.
+# The modules come first: the net.bridge.* and nf_conntrack keys don't exist without them.
+sudo tee /etc/modules-load.d/glueops-codespaces.conf > /dev/null <<'CODESPACE_MODULES_EOF'
+overlay
+br_netfilter
+nf_conntrack
+CODESPACE_MODULES_EOF
+sudo modprobe -a overlay br_netfilter nf_conntrack
+sudo tee /etc/sysctl.d/99-glueops-codespaces.conf > /dev/null <<'CODESPACE_SYSCTL_EOF'
+net.bridge.bridge-nf-call-iptables = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.ipv4.ip_forward = 1
+vm.swappiness = 0
+fs.inotify.max_user_instances = 8192
+# GlueKube's value for its largest nodes: every k3d node shares this one limit.
+fs.inotify.max_user_watches = 1048576
+net.ipv4.neigh.default.gc_thresh1 = 8192
+net.ipv4.neigh.default.gc_thresh2 = 32768
+net.ipv4.neigh.default.gc_thresh3 = 65536
+vm.max_map_count = 1048576
+kernel.pid_max = 4194304
+net.netfilter.nf_conntrack_max = 1048576
+vm.overcommit_memory = 1
+vm.panic_on_oom = 0
+kernel.panic = 10
+kernel.panic_on_oops = 1
+kernel.keys.root_maxkeys = 1000000
+kernel.keys.root_maxbytes = 25000000
+net.core.somaxconn = 4096
+net.core.netdev_max_backlog = 1000
+fs.aio-max-nr = 1048576
+CODESPACE_SYSCTL_EOF
+sudo sysctl -p /etc/sysctl.d/99-glueops-codespaces.conf
 
 
 
