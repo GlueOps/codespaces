@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # The k3s image has no etcdctl, so it runs from etcd's own image.
-ETCD_IMAGE=k8s.repo.gpkg.io/etcd:3.6.6-0
+ETCD_IMAGE=k8s.repo.gpkg.io/etcd:3.6.6-0@sha256:60a30b5d81b2217555e2cfb9537f655b7ba97220b99c39ee2e162a7127225890
 DB=/var/lib/rancher/k3s/server/db/etcd
 TLS=/var/lib/rancher/k3s/server/tls/etcd
 

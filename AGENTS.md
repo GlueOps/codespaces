@@ -140,6 +140,8 @@ Settled; reviewers shouldn't re-raise these.
 - `gluekube-k9s` is one cluster per codespace: it writes the cluster's kubeconfig over `$KUBECONFIG`/`~/.kube/config`
   (no per-session kubeconfig) and refuses a session for a second cluster. It runs `gluekube-ssh` in the foreground in
   its window, not `--detach`: closing the window hangs up the forward, and gluekube-ssh's questions are answered there.
+- `k3d-etcd-defrag` doesn't clear etcd's NOSPACE alarm: k3s exits when etcd is full, Docker restarts it, and k3s
+  defragments and clears the alarm itself on every start.
 - The slim image is a tag suffix (`<tag>-slim`), not a package of its own, and there's no `latest-slim`: its one user pins
   a release. It runs as root, as the full image does there. If its job fails, the VM image build waits for a re-run.
 - Accepted edge cases, not fixed:
