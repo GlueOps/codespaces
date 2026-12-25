@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.175.0](https://github.com/GlueOps/codespaces/compare/v0.174.0...v0.175.0) (2026-12-25)
+
+
+### Features
+
+* add glueops-ai to install the GlueOps AI plugins ([#748](https://github.com/GlueOps/codespaces/issues/748)) ([497980c](https://github.com/GlueOps/codespaces/commit/497980c52cf7294be3f60922411bc9b1ab43f4e5))
+
 ## [0.174.0](https://github.com/GlueOps/codespaces/compare/v0.173.0...v0.174.0) (2026-12-25)
 
 
