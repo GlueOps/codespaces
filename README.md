@@ -212,6 +212,15 @@ Clusters from [GlueOps/k3d](https://github.com/GlueOps/k3d) run k3s with one emb
 its size before and after. The API stops answering while it runs, usually well under a second. etcd only gives back space
 that has been compacted, which Kubernetes does every 5 minutes, so wait a few minutes after deleting a lot.
 
+### GlueOps AI plugins: `glueops-ai`
+
+```
+glueops-ai                 # asks first; y or yes installs
+```
+
+Installs the GlueOps plugins for Claude Code by running the `bootstrap.sh` of the private `internal-glueops/ai-plugins`
+repo. It needs `gh` signed in (`yolo`) as someone who can read that repo.
+
 ### Before an app chart bump: `app_chart_preflight`
 
 App chart bumps are done by hand, one captain at a time, by editing an ApplicationSet's chart `targetRevision` in

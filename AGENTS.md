@@ -34,6 +34,8 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
 
 - `.devcontainer/tools/k3d-etcd-defrag.sh`: defragments a k3d cluster's embedded etcd (README "Defragment a k3d
   cluster's etcd"). It has no test suite: run it against a throwaway `k3d cluster create --k3s-arg '--cluster-init@server:0'`.
+- `.devcontainer/tools/glueops-ai.sh`: asks, then runs the private internal-glueops/ai-plugins `bootstrap.sh` (README
+  "GlueOps AI plugins"). It has no test suite.
 
 ## Build and test (in Docker)
 
@@ -144,6 +146,8 @@ Settled; reviewers shouldn't re-raise these.
   defragments and clears the alarm itself on every start.
 - The slim image is a tag suffix (`<tag>-slim`), not a package of its own, and there's no `latest-slim`: its one user pins
   a release. It runs as root, as the full image does there. If its job fails, the VM image build waits for a re-run.
+- `glueops-ai` names the private internal-glueops/ai-plugins repo in this public one, and runs its `bootstrap.sh` from
+  the default branch with no pin or checksum: it's a convenience for the team.
 - Accepted edge cases, not fixed:
   - gluekube-k9s: a first forward that fails right after the kubeconfig is written is retried 10 times (~70s).
   - gluekube-k9s: killing the `port-forward` window before the forward is up leaves the k9s window waiting until its
