@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.174.0](https://github.com/GlueOps/codespaces/compare/v0.173.0...v0.174.0) (2026-12-25)
+
+
+### Features
+
+* tune the VM for k3d like GlueKube and add k3d-etcd-defrag ([#739](https://github.com/GlueOps/codespaces/issues/739)) ([1663cd2](https://github.com/GlueOps/codespaces/commit/1663cd25c457c6a61c7d188d845d1c3054ab06d2))
+
 ## [0.173.0](https://github.com/GlueOps/codespaces/compare/v0.172.0...v0.173.0) (2026-12-23)
 
 
