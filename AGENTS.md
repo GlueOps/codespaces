@@ -18,6 +18,7 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
   `codespace-ttyd@.service` (instances `shell`, `vm`) units. It also fetches the pinned GlueOps/host-metrics (VM
   metrics). README "The codespace VM" explains them, and its "Browser shells" section has the files the Slack bot
   writes.
+  It also sets the VM's kernel modules and sysctls, a copy of GlueKube's `kernel-tuning.yaml` for k3d: change both.
 - `qemu.pkr.hcl`, `os-setup-start.sh`, `os-setup-finish.sh`: the Packer VM image.
 - `hack/`: test runners (`hack/test.sh` runs them all except the slim image) and `hack/vm-recovery-test.sh` (manual, against a real VM).
 - `captain-utils` is not in this repo: the Dockerfile installs the pinned GlueOps/captain-utils release
@@ -30,6 +31,9 @@ platform, and the VM setup that runs it as a cloud development environment (CDE)
 - `tests/vm/`: behaviour tests and stubs for the VM scripts. App tests live under `.devcontainer/tests/<app>/`.
 - `.devcontainer/tools/gluekube-k9s.sh`: a tmux session with the `gluekube-ssh kubectl` forward and k9s (README
   "k9s on a GlueKube cluster"). It drives gluekube-ssh's text mode in a window, so it doesn't use `-o json`.
+
+- `.devcontainer/tools/k3d-etcd-defrag.sh`: defragments a k3d cluster's embedded etcd (README "Defragment a k3d
+  cluster's etcd"). It has no test suite: run it against a throwaway `k3d cluster create --k3s-arg '--cluster-init@server:0'`.
 
 ## Build and test (in Docker)
 
@@ -136,6 +140,8 @@ Settled; reviewers shouldn't re-raise these.
 - `gluekube-k9s` is one cluster per codespace: it writes the cluster's kubeconfig over `$KUBECONFIG`/`~/.kube/config`
   (no per-session kubeconfig) and refuses a session for a second cluster. It runs `gluekube-ssh` in the foreground in
   its window, not `--detach`: closing the window hangs up the forward, and gluekube-ssh's questions are answered there.
+- `k3d-etcd-defrag` doesn't clear etcd's NOSPACE alarm: k3s exits when etcd is full, Docker restarts it, and k3s
+  defragments and clears the alarm itself on every start.
 - The slim image is a tag suffix (`<tag>-slim`), not a package of its own, and there's no `latest-slim`: its one user pins
   a release. It runs as root, as the full image does there. If its job fails, the VM image build waits for a re-run.
 - Accepted edge cases, not fixed:
