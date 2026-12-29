@@ -35,7 +35,7 @@ ARG VERSION_ARGO_CD_CLI=3.4.12
 # renovate: datasource=github-tags depName=k3d-io/k3d
 ARG VERSION_K3D=5.9.0
 # renovate: datasource=github-tags depName=hashicorp/packer
-ARG VERSION_HASHICORP_PACKER=1.16.2
+ARG VERSION_HASHICORP_PACKER=1.16.3
 # renovate: datasource=github-tags depName=kubernetes-sigs/krew
 ARG VERSION_KREW=0.5.0
 # renovate: datasource=npm depName=@anthropic-ai/claude-code
